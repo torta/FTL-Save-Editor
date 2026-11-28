@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <!-- Offline adaptation of https://torta.github.io/FTL-Save-Editor/
      Save format reference: https://github.com/Vhati/ftl-profile-editor
      Layout dimensions and weapon statistics are from FTL game data. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FTL Save Editor</title>
+<title>FTL · Редактор сохранений</title>
 <style>
 :root{color-scheme:dark;--bg:#11181b;--panel:#1d272b;--line:#3a494b;--text:#f2f3e8;--muted:#adb9b7;--accent:#d4f893;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
@@ -43,55 +43,39 @@ dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;
 .dragging{outline:2px dashed var(--accent);outline-offset:-5px}
 @media(max-width:650px){.bar,main{padding-left:18px;padding-right:18px}.bar{height:58px}.intro{margin:35px 0 20px}.hangar{grid-template-columns:1fr}.filebox{padding:24px}figure{border-left:0;border-top:1px solid var(--line)}canvas{max-height:150px}.graph{min-height:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-fieldset{border:0;padding:0;margin:0;min-inline-size:0}.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.modes,.param-heading,.param-paging,.param-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.modes{margin:8px 0 22px}.modes button,.param-heading button,.param-paging button{background:#273236;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px 13px;font:inherit;font-size:14px;cursor:pointer}
-.modes [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
-.param-heading{justify-content:space-between;margin-bottom:14px}.param-filters label{flex:1 1 220px;font-size:13px;color:var(--muted)}.param-filters select,.param-filters input{display:block;margin-top:4px}
-.param-paging{margin:13px 0}.param-paging span{flex:1;font:12px var(--mono);color:var(--muted)}
-.parameter{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.remove-entry{justify-self:start;background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:12px}.parameter strong{font-size:14px}.parameter small{margin:0 0 2px;overflow-wrap:anywhere}.parameter input:read-only{opacity:.6}
-textarea{width:100%;background:#202c30;border:1px solid #4f5f60;color:var(--text);padding:10px;border-radius:5px;font:14px var(--mono)}
-#param-json{height:50vh;white-space:pre}#param-json-panel p{color:var(--muted);font-size:14px;margin:6px 0 12px}#all-parameters{margin-bottom:24px}
-@media(max-width:550px){.parameter{grid-template-columns:1fr;gap:4px}}
+.scrap{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:440px}.recruit{margin-top:14px;max-width:360px}.grid p{color:var(--muted)}
 </style>
 </head>
 <body>
-<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i>Save Editor</div></header>
+<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i>Редактор сохранений</div></header>
 <main>
-  <div class="intro"><h1>Ship hangar</h1><p>Edit your ship, crew, equipment, and the state of your run.</p></div>
-  <section class="hangar" aria-label="Save file">
+  <div class="intro"><h1>Ангар</h1><p>Корабль, экипаж и снаряжение вашего забега.</p></div>
+  <section class="hangar" aria-label="Сохранение">
     <div class="filebox" id="drop">
-      <p class="kicker">Save file</p>
-      <h2 id="filename">Open a run</h2>
-      <p id="filehint">Drop your <code>continue.sav</code> here or choose it from your device.</p>
+      <p class="kicker">Сохранение</p>
+      <h2 id="filename">Открыть сохранение</h2>
+      <p id="filehint">Перетащите сюда <code>continue.sav</code> или выберите файл на устройстве.</p>
       <input type="file" id="file" class="hidden-file">
-      <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Choose save file</span></label>
-      <small>Files stay on this device.</small>
+      <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Выбрать файл</span></label>
+      <small>Файл обрабатывается на устройстве.</small>
     </div>
-    <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="Ship room layout"></canvas></div><figcaption><span id="plan-label">Kestrel A · Layout preview</span><span>TOP VIEW</span></figcaption></figure>
+    <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="План корабля"></canvas></div><figcaption><span id="plan-label">Кестрел A</span><span>ВИД СВЕРХУ</span></figcaption></figure>
   </section>
-  <p id="status" role="status" aria-live="polite">Open a save to enable editing.</p>
+  <p id="status" role="status" aria-live="polite">Откройте сохранение, чтобы изменить параметры.</p>
   <form id="editor" hidden>
-    <div class="modes" aria-label="Editor mode"><button type="button" id="quick-mode" aria-pressed="true">Quick edits</button><button type="button" id="all-mode" aria-pressed="false">All parameters</button></div>
-    <fieldset id="quick-panel"><legend class="sr-only">Quick edits</legend>
-    <nav aria-label="Editor sections"><a href="#ship">Ship</a><a href="#crew">Crew</a><a href="#weapons">Weapons</a></nav>
-    <section class="panel" id="ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div></section>
-    <section class="panel" id="crew"><h2>Crew</h2><div id="roster"></div></section>
-    <section class="panel" id="weapons"><h2>Weapons</h2><p id="weapon-hint"></p><div id="mounts" class="grid"></div><div id="hold"></div></section>
-    </fieldset>
-    <fieldset id="all-parameters" hidden disabled><legend class="sr-only">All parameters</legend>
-      <div class="param-heading"><h2>All parameters</h2><button type="button" id="json-toggle">Edit as JSON</button></div>
-      <p id="param-notice" hidden></p>
-      <div id="param-field-panel">
-        <div class="param-filters"><label>Section<select id="param-group"></select></label><label>Find a parameter<input type="search" id="param-search" placeholder="Try oxygen, scrap, or a crew name"></label></div>
-        <div class="param-paging"><span id="param-count" role="status"></span><button type="button" id="add-entry" hidden>Add entry</button><button type="button" id="param-prev">Previous</button><button type="button" id="param-next">Next</button></div>
-        <div id="param-list"></div>
-      </div>
-      <div id="param-json-panel" hidden><label for="param-json">Save data (JSON)</label><p>Edit values or add and remove list entries. Keep related records together, such as equipped weapons and their combat modules. The editor calculates list counts on export.</p><textarea id="param-json" spellcheck="false"></textarea></div>
-    </fieldset>
-    <div class="actions"><button class="button" type="submit">Download continue.sav <span aria-hidden="true">↓</span></button><span id="result" role="status"></span></div>
+    <nav aria-label="Разделы"><a href="#ship">Корабль</a><a href="#crew">Экипаж</a><a href="#weapons">Снаряжение</a></nav>
+    <section class="panel" id="ship"><h2>Корабль</h2><p id="refit-note"></p><div id="ship-fields" class="grid"></div>
+      <h3>Запасы и мощность</h3><div id="stats" class="grid"></div>
+      <h3>Уровни систем</h3><div id="systems" class="grid"></div></section>
+    <section class="panel" id="crew"><h2>Экипаж</h2><div id="roster"></div></section>
+    <section class="panel" id="weapons"><h2>Снаряжение</h2>
+      <h3>Оружие</h3><div id="mounts" class="grid"></div>
+      <h3>Дроны</h3><div id="drones" class="grid"></div>
+      <h3>Модули улучшения</h3><div id="augments" class="grid"></div>
+      <h3>Грузовой отсек</h3><div id="cargo" class="grid"></div></section>
+    <div class="actions"><button class="button" type="submit">Скачать continue.sav <span aria-hidden="true">↓</span></button><span id="result" role="status"></span></div>
   </form>
-  <details class="location"><summary>Where is my save file?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep the original as a backup.</p></details>
+  <details class="location"><summary>Где найти сохранение?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Выйдите из FTL перед заменой файла. Сохраните оригинал как резервную копию.</p></details>
 </main>
 <script>
 const LAYOUTS = {
@@ -149,133 +133,165 @@ const DRONES = {
   "DRONE_SHIELD": "SHIELD",
   "DRONE_SHIELD_PLAYER": "SHIELD"
 };
-const WEAPONS = {
-  LASER_BURST_1: "Basic Laser", LASER_BURST_2_A: "Burst Laser I",
-  LASER_BURST_2: "Dual Lasers", LASER_BURST_3: "Burst Laser II", LASER_BURST_5: "Burst Laser III",
-  LASER_HEAVY_1: "Heavy Laser I", LASER_HEAVY_2: "Heavy Laser II",
-  LASER_HULL_1: "Hull Smasher Laser I", LASER_HULL_2: "Hull Smasher Laser II",
-  BEAM_1: "Mini Beam", BEAM_LONG: "Pike Beam", BEAM_2: "Halberd Beam", BEAM_3: "Glaive Beam",
-  BEAM_FIRE: "Fire Beam", BEAM_BIO: "Anti-Bio Beam", BEAM_HULL: "Hull Beam",
-  MISSILES_2_PLAYER: "Artemis Missiles", MISSILES_3: "Hermes Missiles", MISSILES_BURST: "Pegasus Missiles",
-  MISSILES_BREACH: "Breach Missiles", MISSILES_HULL: "Hull Missile",
-  ION_1: "Ion Blast", ION_2: "Heavy Ion", ION_4: "Ion Blast II",
-  BOMB_1: "Small Bomb", BOMB_BREACH_2: "Breach Bomb II", BOMB_FIRE: "Fire Bomb",
-  BOMB_ION: "Ion Bomb", BOMB_HEAL: "Healing Burst", CRYSTAL_BURST_1: "Crystal Burst I",
-  CRYSTAL_HEAVY_1: "Heavy Crystal I"
+const SHIPS = {
+  "PLAYER_SHIP_HARD": {"name":"The Kestrel","gfx":"kestral","ae":false,"offset":[0,2],"systems":{"piloting":[0,1],"doors":[2,1],"sensors":[3,1],"medbay":[4,1],"clonebay":[4,0],"oxygen":[13,1],"shields":[5,2],"engines":[14,2],"weapons":[10,3],"droneControl":[1,0],"teleporter":[15,0],"cloaking":[8,0],"battery":[11,0],"mindControl":[7,0],"hacking":[12,0]},"stations":{"piloting":[0,1],"doors":[1,2],"sensors":[1,0],"medbay":[1,4],"clonebay":[1,4],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["MISSILES_2_PLAYER","LASER_BURST_3"],"drones":[],"augments":[],"artillery":null},
+  "PLAYER_SHIP_HARD_2": {"name":"Red-Tail","gfx":"kestral_2","ae":false,"offset":[1,2],"systems":{"piloting":[9,1],"doors":[7,1],"sensors":[11,1],"medbay":[0,1],"clonebay":[0,0],"oxygen":[3,1],"shields":[2,2],"engines":[5,2],"weapons":[10,4],"droneControl":[13,0],"teleporter":[4,0],"cloaking":[12,0],"battery":[6,0],"mindControl":[1,0],"hacking":[14,0]},"stations":{"piloting":[1,1],"doors":[1,2],"sensors":[0,2],"medbay":[0,4],"clonebay":[0,4],"shields":[1,2],"engines":[1,1],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["LASER_BURST_1","LASER_BURST_1","LASER_BURST_1","LASER_BURST_1"],"drones":[],"augments":[],"artillery":null},
+  "PLAYER_SHIP_MANTIS": {"name":"The Gila Monster","gfx":"mantis_cruiser","ae":false,"offset":[3,0],"systems":{"piloting":[7,1],"doors":[14,1],"sensors":[17,0],"oxygen":[4,1],"shields":[16,2],"engines":[10,2],"weapons":[13,1],"droneControl":[0,0],"medbay":[2,1],"clonebay":[2,0],"teleporter":[1,1],"cloaking":[5,0],"battery":[3,0],"mindControl":[12,0],"hacking":[15,0]},"stations":{"doors":[1,2],"sensors":[1,0],"engines":[1,2],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":7,"weapons":["BOMB_1","LASER_BURST_1"],"drones":[],"augments":["CREW_STIMS"],"artillery":null},
+  "PLAYER_SHIP_MANTIS_2": {"name":"The Basilisk","gfx":"mantis_cruiser_2","ae":false,"offset":[3,0],"systems":{"piloting":[8,1],"doors":[15,1],"sensors":[1,1],"oxygen":[16,1],"shields":[7,4],"engines":[10,1],"weapons":[6,1],"droneControl":[11,3],"medbay":[3,1],"clonebay":[3,0],"teleporter":[9,1],"cloaking":[0,0],"battery":[2,0],"mindControl":[5,0],"hacking":[13,0]},"stations":{"doors":[1,2],"sensors":[1,0],"shields":[0,2],"medbay":[3,4],"clonebay":[3,4],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":11,"weapons":[],"drones":["BOARDER","DEFENSE_1"],"augments":["CREW_STIMS"],"artillery":null},
+  "PLAYER_SHIP_STEALTH": {"name":"The Nesasio","gfx":"stealth","ae":false,"offset":[2,2],"systems":{"piloting":[0,1],"doors":[14,1],"sensors":[13,2],"oxygen":[1,1],"engines":[12,4],"shields":[10,0],"weapons":[3,2],"droneControl":[11,0],"medbay":[7,1],"clonebay":[7,0],"teleporter":[5,0],"cloaking":[8,1],"hacking":[6,0],"battery":[4,0],"mindControl":[9,0]},"stations":{"doors":[0,0],"sensors":[0,2],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["BEAM_1","LASER_BURST_2"],"drones":[],"augments":["SYSTEM_CASING","ADV_SCANNERS"],"artillery":null},
+  "PLAYER_SHIP_STEALTH_2": {"name":"DA-SR 12","gfx":"stealth_2","ae":false,"offset":[2,2],"systems":{"piloting":[9,1],"doors":[13,1],"sensors":[6,2],"oxygen":[4,1],"engines":[5,2],"shields":[2,0],"weapons":[12,4],"droneControl":[1,0],"medbay":[0,1],"clonebay":[0,0],"teleporter":[14,0],"cloaking":[11,2],"hacking":[8,0],"battery":[3,0],"mindControl":[10,0]},"stations":{"piloting":[1,1],"doors":[1,1],"sensors":[1,1],"engines":[1,1],"shields":[2,3],"weapons":[0,2],"clonebay":[0,4],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":7,"weapons":["BEAM_3"],"drones":[],"augments":["ADV_SCANNERS"],"artillery":null},
+  "PLAYER_SHIP_CIRCLE": {"name":"The Torus","gfx":"circle_cruiser","ae":false,"offset":[3,2],"systems":{"piloting":[8,1],"doors":[5,1],"sensors":[4,1],"oxygen":[15,1],"engines":[2,2],"shields":[3,2],"weapons":[11,3],"droneControl":[0,3],"medbay":[7,1],"clonebay":[7,0],"teleporter":[9,0],"cloaking":[12,0],"battery":[1,0],"mindControl":[6,0],"hacking":[14,0]},"stations":{"doors":[0,1],"sensors":[1,3],"hacking":[0,0]},"droneSlots":3,"hull":30,"reactor":10,"weapons":["ION_4"],"drones":["COMBAT_1"],"augments":["NANO_MEDBAY"],"artillery":null},
+  "PLAYER_SHIP_CIRCLE_2": {"name":"The Vortex","gfx":"circle_cruiser_2","ae":false,"offset":[3,2],"systems":{"piloting":[13,1],"doors":[8,1],"sensors":[2,0],"oxygen":[5,1],"engines":[0,1],"shields":[11,2],"weapons":[1,3],"droneControl":[7,3],"medbay":[6,1],"clonebay":[6,0],"teleporter":[3,0],"cloaking":[12,0],"mindControl":[4,0],"battery":[10,0],"hacking":[9,0]},"stations":{"doors":[1,2],"sensors":[1,0],"shields":[1,0],"weapons":[1,2],"clonebay":[0,4]},"droneSlots":3,"hull":30,"reactor":9,"weapons":["ION_2","LASER_HEAVY_1"],"drones":["BATTLE","REPAIR","REPAIR"],"augments":["DRONE_SPEED"],"artillery":null},
+  "PLAYER_SHIP_FED": {"name":"The Osprey","gfx":"fed_cruiser","ae":false,"offset":[1,1],"systems":{"piloting":[4,1],"doors":[8,1],"sensors":[13,1],"oxygen":[9,1],"engines":[3,2],"shields":[11,2],"weapons":[15,2],"droneControl":[16,0],"medbay":[10,1],"clonebay":[10,0],"teleporter":[1,0],"artillery":[6,1],"cloaking":[12,0],"battery":[14,0],"mindControl":[5,0],"hacking":[2,0]},"stations":{"doors":[0,1],"sensors":[1,0],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["LASER_BURST_3"],"drones":[],"augments":[],"artillery":"ARTILLERY_FED"},
+  "PLAYER_SHIP_FED_2": {"name":"Nisos","gfx":"fed_cruiser_2","ae":false,"offset":[1,1],"systems":{"piloting":[7,1],"doors":[17,1],"sensors":[0,1],"oxygen":[8,1],"engines":[15,2],"shields":[14,2],"weapons":[4,2],"droneControl":[2,0],"medbay":[10,1],"clonebay":[10,0],"teleporter":[5,0],"artillery":[12,2],"cloaking":[11,0],"battery":[3,0],"mindControl":[6,0],"hacking":[13,0]},"stations":{"piloting":[1,1],"doors":[0,0],"sensors":[1,0],"shields":[1,2],"clonebay":[0,4],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":9,"weapons":["LASER_BURST_2","MISSILES_1"],"drones":[],"augments":[],"artillery":"ARTILLERY_FED"},
+  "PLAYER_SHIP_JELLY": {"name":"Man of War","gfx":"jelly_cruiser","ae":false,"offset":[5,1],"systems":{"piloting":[8,1],"doors":[1,2],"oxygen":[4,1],"engines":[6,2],"shields":[13,2],"weapons":[5,3],"medbay":[3,1],"clonebay":[3,0],"sensors":[11,0],"droneControl":[14,0],"teleporter":[10,0],"cloaking":[2,0],"battery":[9,0],"mindControl":[0,0],"hacking":[12,0]},"stations":{"doors":[1,1],"sensors":[1,1],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["BEAM_BIO","BOMB_BREACH_1","LASER_BURST_2"],"drones":[],"augments":["SLUG_GEL"],"artillery":null},
+  "PLAYER_SHIP_JELLY_2": {"name":"The Stormwalker","gfx":"jelly_cruiser_2","ae":false,"offset":[2,0],"systems":{"piloting":[11,1],"doors":[19,2],"sensors":[0,0],"oxygen":[15,1],"engines":[2,2],"shields":[12,2],"weapons":[13,2],"medbay":[7,0],"clonebay":[7,0],"droneControl":[18,0],"teleporter":[3,1],"cloaking":[5,0],"battery":[14,0],"mindControl":[4,0],"hacking":[9,0]},"stations":{"doors":[0,0],"sensors":[0,2],"shields":[1,2],"weapons":[0,2],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":7,"weapons":["BOMB_HEAL","MISSILES_2_PLAYER"],"drones":[],"augments":["SLUG_GEL"],"artillery":null},
+  "PLAYER_SHIP_ROCK": {"name":"Bulwark","gfx":"rock_cruiser","ae":false,"offset":[4,2],"systems":{"piloting":[5,1],"doors":[1,1],"sensors":[12,1],"oxygen":[0,1],"engines":[14,2],"shields":[2,2],"weapons":[15,3],"droneControl":[4,0],"medbay":[16,1],"clonebay":[16,0],"teleporter":[17,0],"cloaking":[3,0],"battery":[13,0],"mindControl":[8,0],"hacking":[11,0]},"stations":{"doors":[0,1],"sensors":[1,3],"weapons":[1,1],"medbay":[2,4],"clonebay":[2,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["MISSILES_2_PLAYER","MISSILES_HULL"],"drones":[],"augments":["ROCK_ARMOR"],"artillery":null},
+  "PLAYER_SHIP_ROCK_2": {"name":"Shivan","gfx":"rock_cruiser_2","ae":false,"offset":[4,2],"systems":{"piloting":[8,1],"doors":[15,0],"sensors":[3,1],"oxygen":[4,2],"engines":[0,2],"shields":[2,2],"weapons":[12,3],"droneControl":[14,0],"medbay":[1,1],"clonebay":[1,0],"teleporter":[10,0],"cloaking":[13,0],"battery":[7,0],"mindControl":[6,0],"hacking":[11,0]},"stations":{"piloting":[1,1],"doors":[0,1],"sensors":[1,1],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["LASER_HEAVY_1_SP","BOMB_FIRE","BOMB_1"],"drones":[],"augments":["ROCK_ARMOR"],"artillery":null},
+  "PLAYER_SHIP_ENERGY": {"name":"The Adjudicator","gfx":"energy_cruiser","ae":false,"offset":[1,1],"systems":{"piloting":[11,1],"doors":[10,2],"sensors":[0,1],"oxygen":[4,1],"engines":[13,1],"shields":[15,2],"weapons":[14,3],"droneControl":[16,0],"medbay":[8,1],"clonebay":[8,0],"teleporter":[2,0],"cloaking":[6,0],"battery":[7,0],"mindControl":[3,0],"hacking":[5,0]},"stations":{"doors":[1,1],"sensors":[1,0],"shields":[1,2],"medbay":[0,4],"clonebay":[0,4],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":5,"weapons":["BEAM_2","MISSILES_1"],"drones":[],"augments":["ENERGY_SHIELD"],"artillery":null},
+  "PLAYER_SHIP_ENERGY_2": {"name":"Noether","gfx":"energy_cruiser_2","ae":false,"offset":[2,2],"systems":{"piloting":[14,1],"doors":[8,1],"sensors":[13,1],"oxygen":[12,1],"engines":[3,2],"shields":[5,1],"weapons":[7,4],"droneControl":[2,0],"medbay":[0,1],"clonebay":[0,0],"teleporter":[11,0],"cloaking":[6,0],"battery":[9,0],"mindControl":[1,0],"hacking":[4,0]},"stations":{"doors":[1,2],"sensors":[1,3],"engines":[0,2],"weapons":[0,2],"medbay":[0,4],"clonebay":[0,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":5,"weapons":["ION_1","ION_1","BEAM_LONG"],"drones":[],"augments":["ENERGY_SHIELD"],"artillery":null},
+  "PLAYER_SHIP_CRYSTAL": {"name":"Bravais","gfx":"crystal_cruiser","ae":false,"offset":[0,2],"systems":{"piloting":[8,1],"doors":[16,1],"sensors":[3,1],"oxygen":[7,1],"engines":[0,2],"shields":[6,2],"weapons":[17,3],"droneControl":[1,0],"medbay":[13,1],"clonebay":[13,0],"teleporter":[15,0],"cloaking":[9,0],"battery":[12,0],"mindControl":[2,0],"hacking":[14,0]},"stations":{"doors":[0,3],"sensors":[0,2],"medbay":[3,4],"clonebay":[3,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["CRYSTAL_BURST_1","CRYSTAL_HEAVY_1"],"drones":[],"augments":["CRYSTAL_SHARDS"],"artillery":null},
+  "PLAYER_SHIP_CRYSTAL_2": {"name":"Carnelian","gfx":"crystal_cruiser_2","ae":false,"offset":[0,2],"systems":{"piloting":[15,1],"doors":[14,1],"sensors":[10,1],"oxygen":[8,1],"engines":[2,2],"shields":[1,2],"weapons":[4,1],"droneControl":[13,0],"medbay":[9,1],"clonebay":[9,0],"teleporter":[3,1],"cloaking":[7,1],"battery":[12,0],"mindControl":[0,0],"hacking":[5,0]},"stations":{"doors":[1,2],"sensors":[0,2],"shields":[1,2],"medbay":[0,4],"clonebay":[0,4],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":8,"weapons":[],"drones":[],"augments":["CRYSTAL_SHARDS"],"artillery":null},
+  "PLAYER_SHIP_ANAEROBIC": {"name":"Kruos","gfx":"anaerobic_cruiser","ae":true,"offset":[3,1],"systems":{"piloting":[8,1],"doors":[15,1],"sensors":[14,1],"oxygen":[2,1],"engines":[7,1],"shields":[5,2],"weapons":[9,3],"droneControl":[11,0],"clonebay":[0,1],"medbay":[0,0],"teleporter":[1,0],"cloaking":[6,0],"battery":[10,0],"mindControl":[13,0],"hacking":[3,1]},"stations":{"piloting":[0,1],"doors":[0,0],"sensors":[1,0],"engines":[3,1],"shields":[3,0],"weapons":[1,2],"clonebay":[0,4],"medbay":[0,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["LASER_CHAINGUN","ION_STUN"],"drones":[],"augments":["O2_MASKS"],"artillery":null},
+  "PLAYER_SHIP_ANAEROBIC_2": {"name":"The Shrike","gfx":"anaerobic_cruiser_2","ae":true,"offset":[3,0],"systems":{"piloting":[9,1],"doors":[16,1],"sensors":[0,0],"oxygen":[5,1],"engines":[8,1],"shields":[4,2],"weapons":[13,1],"droneControl":[2,0],"clonebay":[11,1],"medbay":[11,0],"teleporter":[12,1],"cloaking":[1,0],"mindControl":[17,1],"battery":[15,0],"hacking":[3,0]},"stations":{"piloting":[0,1],"doors":[0,0],"sensors":[0,2],"engines":[2,0],"shields":[2,3],"weapons":[0,2],"clonebay":[2,4],"medbay":[2,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["SHOTGUN_PLAYER"],"drones":[],"augments":["O2_MASKS"],"artillery":null},
+  "PLAYER_SHIP_HARD_3": {"name":"The Swallow","gfx":"kestral_3","ae":true,"offset":[0,2],"systems":{"piloting":[11,1],"doors":[10,1],"sensors":[13,2],"medbay":[9,0],"clonebay":[9,1],"oxygen":[7,1],"shields":[12,2],"engines":[5,2],"weapons":[2,2],"droneControl":[6,0],"teleporter":[4,0],"cloaking":[1,0],"battery":[8,0],"mindControl":[16,0],"hacking":[14,0]},"stations":{"piloting":[0,1],"doors":[1,2],"sensors":[1,0],"medbay":[1,4],"clonebay":[1,4],"shields":[2,3],"hacking":[0,0]},"droneSlots":2,"hull":30,"reactor":7,"weapons":["LASER_BURST_2","ION_STUN"],"drones":[],"augments":[],"artillery":null},
+  "PLAYER_SHIP_CIRCLE_3": {"name":"Tetragon","gfx":"circle_cruiser_3","ae":true,"offset":[3,2],"systems":{"piloting":[14,1],"doors":[16,1],"sensors":[13,1],"oxygen":[0,1],"engines":[10,2],"shields":[8,2],"weapons":[6,1],"droneControl":[7,2],"medbay":[11,0],"clonebay":[11,1],"teleporter":[4,0],"cloaking":[1,0],"battery":[2,0],"mindControl":[3,0],"hacking":[5,1]},"stations":{"doors":[0,0],"sensors":[0,2],"engines":[1,0],"hacking":[0,0]},"droneSlots":3,"hull":30,"reactor":9,"weapons":["LASER_BURST_2"],"drones":["COMBAT_BEAM"],"augments":["DEFENSE_SCRAMBLER"],"artillery":null},
+  "PLAYER_SHIP_FED_3": {"name":"The Fregatidae","gfx":"fed_cruiser_3","ae":true,"offset":[1,1],"systems":{"piloting":[6,1],"doors":[13,1],"sensors":[10,1],"oxygen":[12,1],"engines":[5,2],"shields":[15,2],"weapons":[11,1],"droneControl":[17,0],"medbay":[1,0],"clonebay":[1,2],"teleporter":[8,1],"artillery":[9,1],"cloaking":[4,0],"battery":[7,0],"mindControl":[16,0],"hacking":[2,0]},"stations":{"doors":[1,2],"sensors":[1,0],"engines":[1,3],"weapons":[1,2],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":7,"weapons":[],"drones":[],"augments":["O2_MASKS"],"artillery":"ARTILLERY_FED_C"},
+  "PLAYER_SHIP_JELLY_3": {"name":"Ariolimax","gfx":"jelly_cruiser_3","ae":true,"offset":[5,1],"systems":{"piloting":[8,1],"doors":[10,2],"oxygen":[3,1],"engines":[6,2],"shields":[7,2],"weapons":[9,2],"medbay":[15,0],"clonebay":[15,1],"sensors":[5,0],"droneControl":[13,0],"teleporter":[11,0],"cloaking":[1,0],"battery":[4,0],"mindControl":[0,1],"hacking":[12,1]},"stations":{"doors":[1,1],"shields":[1,2],"weapons":[1,1],"clonebay":[1,4],"sensors":[1,1],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":9,"weapons":["LASER_CHAINGUN"],"drones":[],"augments":["SLUG_GEL"],"artillery":null},
+  "PLAYER_SHIP_STEALTH_3": {"name":"Simo-H","gfx":"stealth_3","ae":true,"offset":[2,2],"systems":{"piloting":[8,1],"doors":[9,1],"sensors":[4,0],"oxygen":[1,1],"engines":[5,3],"shields":[6,0],"weapons":[3,2],"droneControl":[11,2],"medbay":[0,0],"clonebay":[0,1],"teleporter":[10,0],"cloaking":[12,0],"hacking":[13,0],"battery":[2,0],"mindControl":[7,0]},"stations":{"doors":[0,0],"sensors":[0,2],"shields":[1,2],"weapons":[1,1],"medbay":[0,4],"clonebay":[0,4],"hacking":[0,0]},"droneSlots":3,"hull":30,"reactor":7,"weapons":["LASER_CHARGEGUN_PLAYER","BEAM_1"],"drones":["DRONE_SHIELD_PLAYER","ANTI_DRONE"],"augments":["ADV_SCANNERS"],"artillery":null},
+  "PLAYER_SHIP_ENERGY_3": {"name":"Cerenkov","gfx":"energy_cruiser_3","ae":true,"offset":[1,1],"systems":{"piloting":[8,1],"doors":[17,1],"sensors":[16,1],"oxygen":[3,1],"engines":[0,2],"shields":[1,2],"weapons":[2,2],"droneControl":[14,3],"medbay":[11,0],"clonebay":[11,1],"teleporter":[13,0],"cloaking":[9,0],"battery":[4,2],"mindControl":[12,0],"hacking":[6,0]},"stations":{"doors":[0,0],"sensors":[1,0],"engines":[0,2],"shields":[2,3],"medbay":[0,4],"clonebay":[0,4],"hacking":[0,3]},"droneSlots":2,"hull":30,"reactor":2,"weapons":["ION_CHARGEGUN"],"drones":["COMBAT_BEAM"],"augments":["ENERGY_SHIELD"],"artillery":null},
+  "PLAYER_SHIP_ROCK_3": {"name":"Tektit","gfx":"rock_cruiser_3","ae":true,"offset":[4,2],"systems":{"piloting":[4,1],"doors":[6,1],"sensors":[10,1],"oxygen":[7,1],"engines":[8,2],"shields":[12,2],"weapons":[0,3],"droneControl":[11,0],"medbay":[13,0],"clonebay":[13,1],"teleporter":[15,0],"cloaking":[2,0],"battery":[16,0],"mindControl":[5,0],"hacking":[9,0]},"stations":{"doors":[0,3],"sensors":[1,3],"shields":[2,3],"weapons":[1,2],"clonebay":[0,4],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["MISSILE_CHARGEGUN","CRYSTAL_HEAVY_1"],"drones":[],"augments":["ROCK_ARMOR"],"artillery":null},
+  "PLAYER_SHIP_MANTIS_3": {"name":"The Theseus","gfx":"mantis_cruiser_3","ae":true,"offset":[3,0],"systems":{"piloting":[7,1],"doors":[9,1],"sensors":[10,1],"oxygen":[5,1],"shields":[6,2],"engines":[0,2],"weapons":[12,2],"droneControl":[16,0],"medbay":[3,0],"clonebay":[3,2],"teleporter":[15,1],"cloaking":[13,0],"battery":[11,0],"mindControl":[8,0],"hacking":[2,0]},"stations":{"doors":[1,2],"sensors":[1,0],"shields":[2,3],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["BOMB_LOCK","BOMB_STUN"],"drones":[],"augments":["CREW_STIMS"],"artillery":null}
 };
-const AE_WEAPONS = {
-  SHOTGUN: "Flak I", SHOTGUN_2: "Flak II", MISSILE_CHARGEGUN: "Swarm Missiles",
-  LASER_CHAINGUN: "Chain Laser", LASER_CHAINGUN_2: "Chain Vulcan", ION_CHAINGUN: "Chain Ion",
-  LASER_CHARGEGUN: "Charge Laser I", LASER_CHARGEGUN_2: "Charge Laser II",
-  ION_CHARGEGUN: "Charge Ion", ION_STUN: "Stun Ion", BOMB_STUN: "Stun Bomb",
-  BOMB_HEAL_SYSTEM: "Repair Burst"
+const ITEMS = {
+  "LASER_BURST_1": {"kind":"weapon","label":"Стандартный лазер Мод I","ae":false,"power":1,"cooldown":10000},
+  "LASER_BURST_2": {"kind":"weapon","label":"Сдвоенный лазер","ae":false,"power":1,"cooldown":10000},
+  "LASER_BURST_2_A": {"kind":"weapon","label":"Импульсный лазер Мод I","ae":false,"power":2,"cooldown":11000},
+  "LASER_BURST_3": {"kind":"weapon","label":"Импульсный лазер Мод II","ae":false,"power":2,"cooldown":12000},
+  "LASER_BURST_5": {"kind":"weapon","label":"Импульсный лазер Мод III","ae":false,"power":4,"cooldown":19000},
+  "LASER_HEAVY_1": {"kind":"weapon","label":"Тяжёлый лазер Мод I","ae":false,"power":1,"cooldown":9000},
+  "LASER_HEAVY_2": {"kind":"weapon","label":"Тяжёлый лазер Мод II","ae":false,"power":3,"cooldown":13000},
+  "LASER_HEAVY_1_SP": {"kind":"weapon","label":"Тяж. проникающий лазер Мод I","ae":false,"power":2,"cooldown":10000},
+  "MISSILES_1": {"kind":"weapon","label":"Ракеты Лето","ae":false,"power":1,"cooldown":9000},
+  "MISSILES_2_PLAYER": {"kind":"weapon","label":"Ракеты Артемида","ae":false,"power":1,"cooldown":11000},
+  "MISSILES_3": {"kind":"weapon","label":"Ракеты Гермес","ae":false,"power":3,"cooldown":14000},
+  "MISSILES_BURST": {"kind":"weapon","label":"Ракеты Пегас","ae":false,"power":3,"cooldown":20000},
+  "MISSILES_BREACH": {"kind":"weapon","label":"Бронебойные ракеты","ae":false,"power":3,"cooldown":22000},
+  "BEAM_1": {"kind":"weapon","label":"Мини-луч","ae":false,"power":1,"cooldown":12000},
+  "BEAM_LONG": {"kind":"weapon","label":"Луч-копьё","ae":false,"power":2,"cooldown":16000},
+  "BEAM_2": {"kind":"weapon","label":"Луч Алебарда","ae":false,"power":3,"cooldown":17000},
+  "BEAM_3": {"kind":"weapon","label":"Луч Глефа","ae":false,"power":4,"cooldown":25000},
+  "BEAM_FIRE": {"kind":"weapon","label":"Огненный луч","ae":false,"power":2,"cooldown":20000},
+  "BEAM_BIO": {"kind":"weapon","label":"Анти-био луч","ae":false,"power":2,"cooldown":16000},
+  "LASER_HULL_1": {"kind":"weapon","label":"Корпусный лазер Мод I","ae":false,"power":2,"cooldown":14000},
+  "LASER_HULL_2": {"kind":"weapon","label":"Корпусный лазер Мод II","ae":false,"power":3,"cooldown":15000},
+  "BEAM_HULL": {"kind":"weapon","label":"Корпусный луч","ae":false,"power":2,"cooldown":14000},
+  "MISSILES_HULL": {"kind":"weapon","label":"Корпусная ракета","ae":false,"power":2,"cooldown":17000},
+  "ION_1": {"kind":"weapon","label":"Ионный бластер Мод I","ae":false,"power":1,"cooldown":8000},
+  "ION_2": {"kind":"weapon","label":"Тяжёлое Ионное орудие","ae":false,"power":2,"cooldown":13000},
+  "ION_4": {"kind":"weapon","label":"Ионный бластер Мод II","ae":false,"power":3,"cooldown":4000},
+  "BOMB_1": {"kind":"weapon","label":"Малая бомба","ae":false,"power":1,"cooldown":13000},
+  "BOMB_BREACH_1": {"kind":"weapon","label":"Бронебойная бомба Мод I","ae":false,"power":1,"cooldown":9000},
+  "BOMB_BREACH_2": {"kind":"weapon","label":"Бронебойная бомба Мод II","ae":false,"power":2,"cooldown":17000},
+  "BOMB_FIRE": {"kind":"weapon","label":"Огненная бомба","ae":false,"power":2,"cooldown":15000},
+  "BOMB_ION": {"kind":"weapon","label":"Ионная бомба","ae":false,"power":1,"cooldown":22000},
+  "BOMB_HEAL": {"kind":"weapon","label":"Лечащий импульс","ae":false,"power":1,"cooldown":18000},
+  "BOMB_LOCK": {"kind":"weapon","label":"Запирающая бомба кристалинов","ae":false,"power":1,"cooldown":15000},
+  "CRYSTAL_BURST_1": {"kind":"weapon","label":"Кристалл импульсный Мод I","ae":false,"power":2,"cooldown":15000},
+  "CRYSTAL_BURST_2": {"kind":"weapon","label":"Кристалл импульсный Мод II","ae":false,"power":3,"cooldown":17000},
+  "CRYSTAL_HEAVY_1": {"kind":"weapon","label":"Тяжёлый Мод I кристалинов","ae":false,"power":1,"cooldown":13000},
+  "CRYSTAL_HEAVY_2": {"kind":"weapon","label":"Тяжёлый Мод II кристалинов","ae":false,"power":3,"cooldown":19000},
+  "COMBAT_1": {"kind":"drone","label":"Боевой дрон Мод I","ae":false,"power":2,"cooldown":1000000},
+  "COMBAT_BEAM": {"kind":"drone","label":"Атакующий лучевой дрон Мод I","ae":false,"power":2,"cooldown":1000000},
+  "COMBAT_2": {"kind":"drone","label":"Боевой дрон Мод II","ae":false,"power":4,"cooldown":1000000},
+  "SHIP_REPAIR": {"kind":"drone","label":"Ремонтник корпуса","ae":false,"power":2,"cooldown":1000000},
+  "DEFENSE_1": {"kind":"drone","label":"Защитный дрон Мод I","ae":false,"power":2,"cooldown":1000000},
+  "DEFENSE_2": {"kind":"drone","label":"Защитный дрон Мод II","ae":false,"power":3,"cooldown":880000},
+  "REPAIR": {"kind":"drone","label":"Ремонтник систем","ae":false,"power":1},
+  "BATTLE": {"kind":"drone","label":"Противопехотный дрон","ae":false,"power":2},
+  "BOARDER": {"kind":"drone","label":"Абордажный дрон","ae":false,"power":3},
+  "ROCK_ARMOR": {"kind":"augment","label":"Обшивка корпуса роков","ae":false},
+  "CRYSTAL_SHARDS": {"kind":"augment","label":"Месть кристалинов","ae":false},
+  "ENERGY_SHIELD": {"kind":"augment","label":"Щит золтанцев","ae":false},
+  "NANO_MEDBAY": {"kind":"augment","label":"Нано мед-боты инжи","ae":false},
+  "SLUG_GEL": {"kind":"augment","label":"Ремонтный гель слизней","ae":false},
+  "CREW_STIMS": {"kind":"augment","label":"Феромоны богомолов","ae":false},
+  "DRONE_SPEED": {"kind":"augment","label":"Усил. реактор дронов","ae":false},
+  "SYSTEM_CASING": {"kind":"augment","label":"Титановое покрытие","ae":false},
+  "ION_ARMOR": {"kind":"augment","label":"Инверсное ионное поле","ae":false},
+  "CLOAK_FIRE": {"kind":"augment","label":"Скрытые орудия","ae":false},
+  "REPAIR_ARM": {"kind":"augment","label":"Кран для ремонта","ae":false},
+  "SCRAP_COLLECTOR": {"kind":"augment","label":"Кран для сбора лома","ae":false},
+  "ADV_SCANNERS": {"kind":"augment","label":"Сканеры широкого охвата","ae":false},
+  "AUTO_COOLDOWN": {"kind":"augment","label":"Авто-перезарядчик","ae":false},
+  "SHIELD_RECHARGE": {"kind":"augment","label":"Ускоритель зарядки щита","ae":false},
+  "WEAPON_PREIGNITE": {"kind":"augment","label":"Предзажигатель орудий","ae":false},
+  "FTL_BOOSTER": {"kind":"augment","label":"Ускор. перезарядки FTL","ae":false},
+  "FTL_JUMPER": {"kind":"augment","label":"Улучш. FTL-навигация","ae":false},
+  "DRONE_RECOVERY": {"kind":"augment","label":"Механизм сбора дронов","ae":false},
+  "FTL_JAMMER": {"kind":"augment","label":"Глушитель FTL","ae":false},
+  "STASIS_POD": {"kind":"augment","label":"Сломанная стазис-капсула","ae":false},
+  "BOMB_HEAL_SYSTEM": {"kind":"weapon","label":"Ремонтная бомба","ae":true,"power":1,"cooldown":14000},
+  "SHOTGUN_PLAYER": {"kind":"weapon","label":"Улучшенная пушка Флак","ae":true,"power":1,"cooldown":8000},
+  "SHOTGUN": {"kind":"weapon","label":"Осколочная пушка Флак Мод I","ae":true,"power":2,"cooldown":10000},
+  "SHOTGUN_2": {"kind":"weapon","label":"Осколочная пушка Флак Мод II","ae":true,"power":3,"cooldown":21000},
+  "MISSILE_CHARGEGUN": {"kind":"weapon","label":"Ракетница Рой","ae":true,"power":2,"cooldown":7000},
+  "LASER_CHAINGUN": {"kind":"weapon","label":"Цепной лазер","ae":true,"power":2,"cooldown":16000},
+  "LASER_CHAINGUN_2": {"kind":"weapon","label":"Цепной вулкан","ae":true,"power":4,"cooldown":11100},
+  "ION_CHAINGUN": {"kind":"weapon","label":"Цепной Ион","ae":true,"power":3,"cooldown":14000},
+  "LASER_CHARGEGUN_PLAYER": {"kind":"weapon","label":"Улучшенный зарядный лазер","ae":true,"power":1,"cooldown":5500},
+  "LASER_CHARGEGUN": {"kind":"weapon","label":"Зарядный лазер Мод I","ae":true,"power":2,"cooldown":6000},
+  "LASER_CHARGEGUN_2": {"kind":"weapon","label":"Зарядный лазер Мод II","ae":true,"power":3,"cooldown":5000},
+  "ION_CHARGEGUN": {"kind":"weapon","label":"Ионная батарея","ae":true,"power":2,"cooldown":6000},
+  "ION_STUN": {"kind":"weapon","label":"Оглушающий Ион","ae":true,"power":1,"cooldown":10000},
+  "BOMB_STUN": {"kind":"weapon","label":"Оглушающая бомба","ae":true,"power":1,"cooldown":17000},
+  "BOARDER_ION": {"kind":"drone","label":"Ионный абордажник","ae":true,"power":3},
+  "ANTI_DRONE": {"kind":"drone","label":"Анти-боевой дрон","ae":true,"power":1,"cooldown":7000000},
+  "COMBAT_BEAM_2": {"kind":"drone","label":"Атакующий лучевой дрон Мод II","ae":true,"power":3,"cooldown":1000000},
+  "COMBAT_FIRE": {"kind":"drone","label":"Огненный дрон","ae":true,"power":3,"cooldown":1000000},
+  "DRONE_SHIELD": {"kind":"drone","label":"Усилитель щита","ae":true,"power":3,"cooldown":15000000},
+  "DRONE_SHIELD_PLAYER": {"kind":"drone","label":"Усилитель щита","ae":true,"power":2,"cooldown":15000000},
+  "O2_MASKS": {"kind":"augment","label":"Кислородные маски","ae":true},
+  "EXPLOSIVE_REPLICATOR": {"kind":"augment","label":"Репликатор ракет","ae":true},
+  "FIRE_EXTINGUISHERS": {"kind":"augment","label":"Система пожаротушения","ae":true},
+  "FLEET_DISTRACTION": {"kind":"augment","label":"Отвлекающий буй","ae":true},
+  "TELEPORT_HEAL": {"kind":"augment","label":"Исцеляющий телепорт","ae":true},
+  "BATTERY_BOOSTER": {"kind":"augment","label":"Зарядное устройство","ae":true},
+  "DEFENSE_SCRAMBLER": {"kind":"augment","label":"Генератор помех","ae":true},
+  "BACKUP_DNA": {"kind":"augment","label":"Резервный банк ДНК","ae":true},
+  "HACKING_STUN": {"kind":"augment","label":"Парализующий взлом","ae":true},
+  "LIFE_SCANNER": {"kind":"augment","label":"Сканер жизненных форм","ae":true},
+  "ZOLTAN_BYPASS": {"kind":"augment","label":"Обход суперщита","ae":true}
 };
-const WEAPON_POWER = {
-  "ARTILLERY_BOSS_1": 1,
-  "ARTILLERY_BOSS_2": 1,
-  "ARTILLERY_BOSS_3": 1,
-  "ARTILLERY_BOSS_4": 1,
-  "ARTILLERY_FED": 1,
-  "LASER_BURST_1": 1,
-  "LASER_BURST_2": 1,
-  "LASER_BURST_2_A": 2,
-  "LASER_BURST_3": 2,
-  "LASER_BURST_5": 4,
-  "LASER_HEAVY_1": 1,
-  "LASER_HEAVY_2": 3,
-  "LASER_HEAVY_1_SP": 2,
-  "CRYSTAL_1": 1,
-  "MISSILES_1": 1,
-  "MISSILES_2_PLAYER": 1,
-  "MISSILES_2": 2,
-  "MISSILES_3": 3,
-  "MISSILES_BURST": 3,
-  "MISSILES_BREACH": 3,
-  "BEAM_1": 1,
-  "BEAM_LONG": 2,
-  "BEAM_2": 3,
-  "BEAM_3": 4,
-  "BEAM_FIRE": 2,
-  "BEAM_BIO": 2,
-  "LASER_HULL_1": 2,
-  "LASER_HULL_2": 3,
-  "BEAM_HULL": 2,
-  "MISSILES_HULL": 2,
-  "ION_1": 1,
-  "ION_2": 2,
-  "ION_4": 3,
-  "BOMB_1": 1,
-  "BOMB_BREACH_1": 1,
-  "BOMB_BREACH_2": 2,
-  "BOMB_FIRE": 2,
-  "BOMB_ION": 1,
-  "BOMB_HEAL": 1,
-  "BOMB_LOCK": 1,
-  "CRYSTAL_BURST_1": 2,
-  "CRYSTAL_BURST_2": 3,
-  "CRYSTAL_HEAVY_1": 1,
-  "CRYSTAL_HEAVY_2": 3,
-  "BOMB_HEAL_SYSTEM": 1,
-  "SHOTGUN_PLAYER": 1,
-  "SHOTGUN": 2,
-  "ARTILLERY_FED_C": 3,
-  "SHOTGUN_2": 3,
-  "MISSILE_CHARGEGUN": 2,
-  "LASER_CHAINGUN": 2,
-  "LASER_CHAINGUN_2": 4,
-  "ION_CHAINGUN": 3,
-  "LASER_CHARGEGUN_PLAYER": 1,
-  "LASER_CHARGEGUN": 2,
-  "LASER_CHARGEGUN_2": 3,
-  "ION_CHARGEGUN": 2,
-  "ION_STUN": 1,
-  "BOMB_STUN": 1,
-  "PDS_SHOT": 1
+const SYSTEM_MAX = {
+  "oxygen": 3,
+  "teleporter": 3,
+  "cloaking": 3,
+  "piloting": 3,
+  "medbay": 3,
+  "shields": 8,
+  "artillery": 4,
+  "engines": 8,
+  "weapons": 8,
+  "droneControl": 8,
+  "sensors": 3,
+  "doors": 3,
+  "clonebay": 3,
+  "hacking": 3,
+  "battery": 2,
+  "mindControl": 3
 };
-const COOLDOWN_MS = {
-  "BEAM_1": 12000,
-  "BEAM_2": 17000,
-  "BEAM_3": 25000,
-  "BEAM_BIO": 16000,
-  "BEAM_FIRE": 20000,
-  "BEAM_HULL": 14000,
-  "BEAM_LONG": 16000,
-  "BOMB_1": 13000,
-  "BOMB_BREACH_2": 17000,
-  "BOMB_FIRE": 15000,
-  "BOMB_HEAL": 18000,
-  "BOMB_HEAL_SYSTEM": 14000,
-  "BOMB_ION": 22000,
-  "BOMB_STUN": 17000,
-  "CRYSTAL_BURST_1": 15000,
-  "CRYSTAL_HEAVY_1": 13000,
-  "ION_1": 8000,
-  "ION_2": 13000,
-  "ION_4": 4000,
-  "ION_CHAINGUN": 14000,
-  "ION_CHARGEGUN": 6000,
-  "ION_STUN": 10000,
-  "LASER_BURST_1": 10000,
-  "LASER_BURST_2": 10000,
-  "LASER_BURST_2_A": 11000,
-  "LASER_BURST_3": 12000,
-  "LASER_BURST_5": 19000,
-  "LASER_CHAINGUN": 16000,
-  "LASER_CHAINGUN_2": 11100,
-  "LASER_CHARGEGUN": 6000,
-  "LASER_CHARGEGUN_2": 5000,
-  "LASER_HEAVY_1": 9000,
-  "LASER_HEAVY_2": 13000,
-  "LASER_HULL_1": 14000,
-  "LASER_HULL_2": 15000,
-  "MISSILES_2_PLAYER": 11000,
-  "MISSILES_3": 14000,
-  "MISSILES_BREACH": 22000,
-  "MISSILES_BURST": 20000,
-  "MISSILES_HULL": 17000,
-  "MISSILE_CHARGEGUN": 7000,
-  "SHOTGUN": 10000,
-  "SHOTGUN_2": 21000
+const TINT_LAYERS = {
+  "human": 2,
+  "engi": 0,
+  "mantis": 1,
+  "slug": 1,
+  "rock": 1,
+  "crystal": 1,
+  "energy": 1,
+  "battle": 0,
+  "repair": 0,
+  "anaerobic": 1
 };
 </script><script>
 "use strict";
@@ -479,7 +495,7 @@ function encodeString(text, encoding) {
 function freshModule(version, weaponId) {
   const anim = [0, 0, 0, 0, 1000, -1000, -1000];
   const charge = version >= 9 ? [-1, ...anim] : [];
-  return words(0, COOLDOWN_MS[weaponId], 0, 0, 0, 0, 0, 0, 0, 0, -1, ...anim, 0, 0, 0, ...charge, -1, 0);
+  return words(0, ITEMS[weaponId]?.cooldown, 0, 0, 0, 0, 0, 0, 0, 0, -1, ...anim, 0, 0, 0, ...charge, -1, 0);
 }
 function exportSave(save, edits) {
   const patches = [];
@@ -502,7 +518,7 @@ function exportSave(save, edits) {
         records.push(save.bytes.subarray(old.start, old.end));
         if (save.modules) modules.push(save.modules[i]);
       } else {
-        if (old?.armed) released += WEAPON_POWER[old.id] || 0;
+        if (old?.armed) released += ITEMS[old.id]?.power || 0;
         if (!id) return;
         records.push(join([encodeString(id, save.encoding), save.version === 2 ? words(0, 0) : words(0)]));
         if (save.modules) modules.push(freshModule(save.version, id));
@@ -658,138 +674,6 @@ const ENEMY_SHIPS = {
   "FED_BOMBER_P_DLC": ["fed_bomber"]
 };
 
-const BLUEPRINT_IDS = {
-  "aug": [
-    "ADV_SCANNERS",
-    "AUTO_COOLDOWN",
-    "BACKUP_DNA",
-    "BATTERY_BOOSTER",
-    "CLOAK_FIRE",
-    "CREW_STIMS",
-    "CRYSTAL_SHARDS",
-    "DEFENSE_SCRAMBLER",
-    "DRONE_RECOVERY",
-    "DRONE_SPEED",
-    "ENERGY_SHIELD",
-    "EXPLOSIVE_REPLICATOR",
-    "FIRE_EXTINGUISHERS",
-    "FLEET_DISTRACTION",
-    "FTL_BOOSTER",
-    "FTL_JAMMER",
-    "FTL_JUMPER",
-    "HACKING_STUN",
-    "ION_ARMOR",
-    "LIFE_SCANNER",
-    "NANO_MEDBAY",
-    "O2_MASKS",
-    "REPAIR_ARM",
-    "ROCK_ARMOR",
-    "SCRAP_COLLECTOR",
-    "SHIELD_RECHARGE",
-    "SLUG_GEL",
-    "STASIS_POD",
-    "SYSTEM_CASING",
-    "TELEPORT_HEAL",
-    "WEAPON_PREIGNITE",
-    "ZOLTAN_BYPASS"
-  ],
-  "weapon": [
-    "ANTI_DRONE_ION",
-    "ARTILLERY_BOSS_1",
-    "ARTILLERY_BOSS_2",
-    "ARTILLERY_BOSS_3",
-    "ARTILLERY_BOSS_4",
-    "ARTILLERY_FED",
-    "ARTILLERY_FED_C",
-    "BEAM_1",
-    "BEAM_2",
-    "BEAM_3",
-    "BEAM_BIO",
-    "BEAM_FIRE",
-    "BEAM_HULL",
-    "BEAM_LONG",
-    "BOMB_1",
-    "BOMB_BREACH_1",
-    "BOMB_BREACH_2",
-    "BOMB_FIRE",
-    "BOMB_HEAL",
-    "BOMB_HEAL_SYSTEM",
-    "BOMB_ION",
-    "BOMB_LOCK",
-    "BOMB_STUN",
-    "CRYSTAL_1",
-    "CRYSTAL_BURST_1",
-    "CRYSTAL_BURST_2",
-    "CRYSTAL_HEAVY_1",
-    "CRYSTAL_HEAVY_2",
-    "DRONE_BEAM",
-    "DRONE_BEAM2",
-    "DRONE_FIREBEAM",
-    "DRONE_ION",
-    "DRONE_LASER",
-    "DRONE_LASER_2",
-    "DRONE_MISSILE",
-    "ION_1",
-    "ION_2",
-    "ION_4",
-    "ION_CHAINGUN",
-    "ION_CHARGEGUN",
-    "ION_STUN",
-    "LASER_BURST_1",
-    "LASER_BURST_2",
-    "LASER_BURST_2_A",
-    "LASER_BURST_3",
-    "LASER_BURST_5",
-    "LASER_CHAINGUN",
-    "LASER_CHAINGUN_2",
-    "LASER_CHARGEGUN",
-    "LASER_CHARGEGUN_2",
-    "LASER_CHARGEGUN_PLAYER",
-    "LASER_HEAVY_1",
-    "LASER_HEAVY_1_SP",
-    "LASER_HEAVY_2",
-    "LASER_HULL_1",
-    "LASER_HULL_2",
-    "MISSILES_1",
-    "MISSILES_2",
-    "MISSILES_2_PLAYER",
-    "MISSILES_3",
-    "MISSILES_BREACH",
-    "MISSILES_BURST",
-    "MISSILES_HULL",
-    "MISSILE_CHARGEGUN",
-    "PDS_SHOT",
-    "SHOTGUN",
-    "SHOTGUN_2",
-    "SHOTGUN_PLAYER"
-  ],
-  "drone": [
-    "ANTI_DRONE",
-    "BATTLE",
-    "BOARDER",
-    "BOARDER_BOSS",
-    "BOARDER_ION",
-    "BOSS_DEFENSE_2",
-    "COMBAT_1",
-    "COMBAT_2",
-    "COMBAT_BEAM",
-    "COMBAT_BEAM_2",
-    "COMBAT_FIRE",
-    "COMBAT_ION",
-    "COMBAT_MISSILE",
-    "DEFENSE_1",
-    "DEFENSE_2",
-    "DEFENSE_2_ENEMY",
-    "DRONE_HACKING",
-    "DRONE_SHIELD",
-    "DRONE_SHIELD_PLAYER",
-    "REPAIR",
-    "SHIP_REPAIR"
-  ]
-};
-
-// A shared schema reads and writes each version in wire order. Lists own their
-// counts; fixed-size arrays are checked against the current ship layout.
 const SYSTEM_KEYS = "shields engines oxygen weapons droneControl medbay piloting sensors doors teleporter cloaking artillery battery clonebay mindControl hacking".split(" ");
 const hexBytes = bytes => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join(" ");
 function fromHex(text) {
@@ -1058,16 +942,162 @@ function runCodec(save, model, originalStrings = new Map()) {
 
 </script><script>
 "use strict";
+const SYSTEM_NAMES = {shields:"Щиты",engines:"Двигатели",oxygen:"Кислород",weapons:"Оружие",droneControl:"Управление дронами",medbay:"Медотсек",piloting:"Рубка",sensors:"Сенсоры",doors:"Двери",teleporter:"Телепорт",cloaking:"Маскировка",artillery:"Артиллерия",battery:"Резервная батарея",clonebay:"Клон-отсек",mindControl:"Контроль разума",hacking:"Взлом"};
+const SPECIES = {human:"Человек",engi:"Инжи",mantis:"Богомол",rock:"Рок",energy:"Золтанец",slug:"Слизень",crystal:"Кристалин",anaerobic:"Ланиус"};
+const SKILL_NAMES = {piloting:"Пилотирование",engines:"Двигатели",shields:"Щиты",weapons:"Оружие",repair:"Ремонт",combat:"Ближний бой"};
+const PASSIVE = new Set(["piloting","sensors","doors","battery"]);
+const FAMILIES = {HARD:"Кестрел",CIRCLE:"Инжи",FED:"Федерация",JELLY:"Слизни",STEALTH:"Стелс",ENERGY:"Золтанцы",ROCK:"Роки",MANTIS:"Богомолы",CRYSTAL:"Кристалины",ANAEROBIC:"Ланиусы"};
+const DEFAULT_STATIONS = {piloting:[0,1],doors:[0,2],sensors:[1,2],shields:[0,3],engines:[2,0],weapons:[1,2]};
+const SHIP_NAMES = Object.values(SHIPS).map(s=>s.name);
+function shipLabel(id) {
+  if (!SHIPS[id]) return id==="PLAYER_SHIP_EASY" ? "Кестрел A" : "Текущий корабль";
+  const [, ,family,variant]=id.split("_");
+  return FAMILIES[family]+" "+(["A","B","C"][Number(variant || 1)-1])+" · "+SHIPS[id].name;
+}
+function peaceful(m) {
+  return !m.shipNearby && !(m.projectiles?.length) && !m.playerShip.jumping &&
+    !m.playerCombat?.weaponModules?.some(w=>w.pendingProjectiles.length);
+}
+function animation() {return {playing:false,looping:false,frame:0,progressTicks:0,scale:1000,x:-1000,y:-1000};}
+function newWeaponModule(id,version) {
+  const cooldown=ITEMS[id]?.cooldown ?? 50000;
+  const m={cooldownTicks:0,cooldownGoal:cooldown,subcooldownTicks:0,subcooldownGoal:0,boost:0,charge:0,
+    targets:[],previousTargets:[],autofire:false,fireWhenReady:false,targetId:-1,weaponAnimation:animation(),
+    protractTicks:0,firing:false,unknownPhi:false,lastProjectileId:-1,pendingProjectiles:[]};
+  if(version>=9) Object.assign(m,{animationCharge:-1,chargeAnimation:animation()});
+  return m;
+}
+function newPod(type) {
+  const p={mourningTicks:0,currentSpace:0,destinationSpace:-1,x:0,y:0,previousX:0,previousY:0,goalX:0,goalY:0,
+    unknownEpsilon:-2147483648,unknownZeta:-2147483648,nextTargetX:-2147483648,nextTargetY:-2147483648,
+    unknownIota:-2147483648,unknownKappa:-2147483648,buildupTicks:-1000,stationaryTicks:0,cooldownTicks:0,
+    orbitAngle:0,turretAngle:0,unknownXi:0,hopsToLive:2147483647,unknownPi:0,unknownRho:0,overloadTicks:0,
+    unknownTau:-1000,unknownUpsilon:0,deltaX:0,deltaY:0,deathAnimation:animation()};
+  if(type==="BOARDER") Object.assign(p,{unknownAlpha:0,unknownBeta:0,unknownGamma:0,unknownDelta:0,bodyHealth:1,bodyX:-1,bodyY:-1,bodyRoom:-1,bodySquare:-1});
+  if(type==="HACKING") Object.assign(p,{attachX:0,attachY:0,unknownGamma:0,unknownDelta:0,landingAnimation:animation(),extensionAnimation:animation()});
+  if(["COMBAT","BEAM","SHIP_REPAIR"].includes(type)) Object.assign(p,{lastWaypointX:0,lastWaypointY:0,transitTicks:0,exhaustAngle:0,zigzagEpsilon:0});
+  if(type==="SHIELD") p.unknownAlpha=0;
+  return p;
+}
+function releasePower(ship,key,amount) {
+  const sys=ship.systems[key];
+  const battery=Math.min(sys.batteryPower || 0,amount);
+  if(battery) {sys.batteryPower-=battery;if(ship.backupBattery) ship.backupBattery.usedPower=Math.max(0,ship.backupBattery.usedPower-battery);}
+  sys.power=Math.max(0,sys.power-(amount-battery));
+}
+function equip(m,kind,index,id) {
+  const s=m.playerShip, combat=m.playerCombat, guns=kind==="weapons", list=s[kind], old=list[index];
+  if((old?.blueprint || "")===id) return;
+  if(old?.armed) releasePower(s,guns?"weapons":"droneControl",ITEMS[old.blueprint]?.power || 0);
+  const modules=combat && (guns?combat.weaponModules:combat.drones);
+  if(!id) {list.splice(index,1);modules?.splice(index,1);return;}
+  // FTL stores a packed list of equipped items, with no gaps between slots.
+  const slot=Math.min(index,list.length);
+  if(guns) {
+    list[slot]={blueprint:id,armed:false,...(m.format===2?{cooldownTicks:0}:{})};
+    if(modules) modules[slot]=newWeaponModule(id,m.format);
+  } else {
+    list[slot]={blueprint:id,armed:false,playerControlled:true,bodyX:-1,bodyY:-1,roomId:-1,roomSquare:-1,health:1};
+    if(modules) {
+      modules[slot]={deployed:false,armed:false};
+      if(!["REPAIR","BATTLE"].includes(DRONES[id])) modules[slot].pod=newPod(DRONES[id]);
+    }
+  }
+}
+function systemState(capacity,power,ae) {
+  if(!capacity) return {capacity:0};
+  const state={capacity,power,damagedBars:0,ionizedBars:0,deionizationTicks:0,repairProgress:0,damageProgress:0};
+  if(ae) Object.assign(state,{batteryPower:0,hackLevel:0,hacked:false,temporaryCap:1000,temporaryLoss:0,temporaryDivisor:1});
+  return state;
+}
+function placeCrew(c,s,room,tile,ae) {
+  const [x,y,w]=LAYOUTS[s.blueprint].rooms[room], [dx,dy]=SHIPS[s.blueprint].offset;
+  Object.assign(c,{roomId:room,roomSquare:tile,spriteX:(x+dx+tile%w)*35+17,spriteY:(y+dy+Math.floor(tile/w))*35+17});
+  if(ae) Object.assign(c,{savedRoomId:room,savedRoomSquare:tile});
+}
+function berths(s) {
+  const spec=SHIPS[s.blueprint],layout=LAYOUTS[s.blueprint], positions=[];
+  for(const key of ["piloting","engines","weapons","shields","sensors","doors"]) {
+    const room=spec.systems[key]?.[0];
+    if(room===undefined || !s.systems[key]?.capacity) continue;
+    const tile=(spec.stations[key]||DEFAULT_STATIONS[key])[0];
+    if(tile>=0 && tile<s.rooms[room].tiles.length) positions.push([room,tile]);
+  }
+  layout.rooms.forEach((r,i)=>{for(let j=0;j<r[2]*r[3];j++) positions.push([i,j]);});
+  return positions.filter(([i,j],n,all)=>all.findIndex(([r,t])=>r===i && t===j)===n &&
+    !["medbay","clonebay"].some(k=>s.systems[k]?.capacity && spec.systems[k]?.[0]===i && (spec.stations[k]?.[0]??1)===j));
+}
+function refit(m,id) {
+  if(!SHIPS[id] || !peaceful(m)) throw Error("Для смены корабля сохранитесь у свободного маяка.");
+  const s=m.playerShip, spec=SHIPS[id], layout=LAYOUTS[id], ae=m.format>2;
+  const crew=s.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
+  Object.assign(s,{blueprint:id,graphics:spec.gfx,name:spec.name,hull:spec.hull,reactor:spec.reactor,crew,weapons:[],drones:[],
+    augments:spec.augments.map(blueprint=>({blueprint})),breaches:[]});
+  m.run.shipName=s.name;m.run.shipBlueprint=id;
+  s.rooms=layout.rooms.map(([, ,w,h])=>({oxygen:100,tiles:Array.from({length:w*h},()=>({fireHealth:0,ignitionProgress:0,extinguishmentProgress:-1})),...(ae?{stationSquare:-1,stationDirection:4}:{})}));
+  let pool=s.reactor;
+  for(const key of Object.keys(s.systems)) {
+    const [room,cap]=spec.systems[key]||[-1,0];
+    const power=PASSIVE.has(key)?cap:["oxygen","shields","engines","medbay","clonebay","artillery"].includes(key)?Math.min(cap,pool):0;
+    if(!PASSIVE.has(key)) pool-=power;
+    s.systems[key]=systemState(cap,power,ae);
+    const station=spec.stations[key]||DEFAULT_STATIONS[key];
+    if(ae && cap && station && station[1]!==4 && station[0]>=0 && station[0]<s.rooms[room].tiles.length) {
+      s.rooms[room].stationSquare=station[0];s.rooms[room].stationDirection=station[1];
+    }
+  }
+  const doorHealth=2+2*(s.systems.doors.capacity || 0);
+  s.doors=Array.from({length:layout.doors},()=>({open:false,walkingThrough:false,...(ae?{currentMaxHealth:doorHealth,nominalHealth:doorHealth,health:doorHealth,unknownDelta:0,unknownEpsilon:0}:{})}));
+  if(ae) {
+    Object.assign(s,{jumping:false,jumpChargeTicks:0,jumpAnimationTicks:0,cloakAnimationTicks:0});
+    if(m.format>=8) s.lockdownCrystals=[];
+    const energy=spec.augments.includes("ENERGY_SHIELD")?5:0;
+    s.shieldState={layers:Math.floor(s.systems.shields.power/2)||0,energyLayers:energy,energyMax:energy,rechargeTicks:0,dropAnimating:false,dropTicks:0,raiseAnimating:false,raiseTicks:0,energyAnimating:false,energyTicks:0,impactX:0,impactY:0};
+    for(const k of ["clonebay","backupBattery","cloak"]) delete s[k];
+    if(s.systems.clonebay.capacity) s.clonebay={buildTicks:0,buildGoal:0,doomTicks:0};
+    if(s.systems.battery.capacity) s.backupBattery={active:false,usedPower:0,dischargeTicks:0};
+    if(s.systems.cloaking.capacity) s.cloak={unknownAlpha:0,unknownBeta:0,ticksGoal:0,ticks:-2147483648};
+    const combat=m.playerCombat={drones:[],standaloneDrones:[]};
+    if(s.systems.weapons.capacity) combat.weaponModules=[];
+    if(s.systems.artillery.capacity) combat.artillery=newWeaponModule(spec.artillery,m.format);
+    if(s.systems.mindControl.capacity) Object.assign(combat,{mindControlTicks:0,mindControlGoal:0});
+    if(s.systems.hacking.capacity) combat.hacking={targetSystem:-1,unknownBeta:0,droneVisible:false,unknownDelta:0,disruptionTicks:0,disruptionGoal:10000,disrupting:false,pod:newPod("HACKING")};
+  }
+  spec.weapons.forEach((w,i)=>equip(m,"weapons",i,w));
+  spec.drones.forEach((d,i)=>equip(m,"drones",i,d));
+  const cells=berths(s);
+  crew.forEach((c,i)=>placeCrew(c,s,...cells[i],ae));
+}
+function setSpecies(c,id,version) {
+  c.species=id;c.health=Math.min(c.health,HEALTH[id]);
+  if(version===2) return;
+  c.spriteTints=Array.from({length:TINT_LAYERS[id]||0},()=>({index:0}));
+  if(id==="crystal") Object.assign(c,{lockdownTicks:0,lockdownGoal:50000,unknownOmega:0});
+  else for(const key of ["lockdownTicks","lockdownGoal","unknownOmega"]) delete c[key];
+}
+function skillStep(version,race,key) {
+  const steps=version>2 && race==="human"?[13,13,50,58,16,7]:[15,15,55,65,18,8];
+  return steps[Object.keys(SKILL_NAMES).indexOf(key)];
+}
+function hireCrew(m,species) {
+  const s=m.playerShip, place=berths(s).find(([i,j])=>!s.crew.some(c=>c.roomId===i && c.roomSquare===j));
+  if(!place || !peaceful(m)) throw Error("Найм доступен у свободного маяка, если на корабле есть место.");
+  const c={name:"Alex",species,health:HEALTH[species],enemyBoardingDrone:false,playerControlled:true,
+    skills:Object.fromEntries(Object.keys(SKILL_NAMES).map(k=>[k,0])),male:true,repairs:0,combatKills:0,pilotedEvasions:0,jumpsSurvived:0,skillMasteriesEarned:0};
+  if(m.format>2) Object.assign(c,{cloneReady:0,deathOrder:-1,mindControlled:false,stunTicks:0,healthBoost:0,
+    clonebayPriority:-1,damageBoost:1000,unknownLambda:0,universalDeathCount:0,unknownNu:false,teleportAnimation:animation(),unknownPhi:false});
+  if(m.format>=8) c.masteries=Object.fromEntries(["pilot","engine","shield","weapon","repair","combat"].flatMap(k=>[[k+"One",false],[k+"Two",false]]));
+  setSpecies(c,species,m.format);placeCrew(c,s,...place,m.format>2);s.crew.push(c);
+  m.run.crewHired++;
+}
+
+</script><script>
 const $ = id => document.getElementById(id);
 const make = (tag, text) => {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
   return element;
 };
-const raceNames = { energy: "Zoltan", rock: "Rockman", anaerobic: "Lanius", engi: "Engi" };
-let current, edits, loadId = 0;
-const form = $("editor");
-
 function drawPlan(layout) {
   const canvas = $("plan"), g = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
   g.clearRect(0, 0, w, h);
@@ -1096,371 +1126,210 @@ function drawPlan(layout) {
   }
 }
 
-let fieldId = 0;
-function field(parent, label, control, wide = false) {
-  const wrap = make("div"), caption = make("label", label);
-  control.id = "field-" + (++fieldId); caption.htmlFor = control.id;
-  wrap.className = wide ? "field wide" : "field"; wrap.append(caption, control); parent.append(wrap);
+const NAMES=["Alex","Sam","Charlie","Robin","Max","Ari","Lee","Morgan","Kim","Riley","Kai","Ash","Lynn","Taylor","Jesse","Iris"];
+let session, loadId=0, nextId=0;
+const node=id=>document.getElementById(id);
+const pairs=values=>values.map(v=>[v,String(v)]);
+const range=(from,to)=>Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i);
+function choice(parent,title,value,options,change,disabled=false) {
+  const wrap=make("div"),label=make("label",title),el=make("select");
+  wrap.className="field";el.id="choice-"+(++nextId);label.htmlFor=el.id;
+  if(!options.some(([key])=>String(key)===String(value))) options=[[value,String(value)],...options];
+  for(const [key,text] of options) el.add(new Option(text,String(key)));
+  el.value=String(value);el.disabled=disabled;
+  el.onchange=()=>{
+    try {change(el.value);node("result").className="";node("result").textContent="";}
+    catch(error){el.value=String(value);node("result").className="error";node("result").textContent=error.message;}
+  };
+  wrap.append(label,el);parent.append(wrap);return el;
 }
-function input(parent, title, info, min, max) {
-  const el = make("input"), numeric = typeof info.value === "number";
-  el.type = numeric ? "number" : "text"; el.required = true;
-  if (numeric) { el.min = Math.min(info.value, min); el.max = Math.max(info.value, max); el.step = 1; }
-  else { el.maxLength = Math.max(info.value.length, 32); }
-  el.value = info.value;
-  el.addEventListener("input", () => {
-    const value = numeric ? el.valueAsNumber : el.value;
-    el.setCustomValidity(!numeric && !value.trim() ? "Enter a name." : "");
-    edits.fields.set(info, value);
+function quantity(parent,title,obj,key,min,max) {
+  return choice(parent,title,obj[key],pairs(range(min,max)),v=>obj[key]=Number(v));
+}
+function scrapField(parent,ship) {
+  const wrap=make("div"),amount=make("div");
+  wrap.className="scrap";parent.append(wrap);
+  const bands=range(0,99).map(i=>[i,(i*100)+"–"+(i*100+99)]);
+  const currentBand=Math.floor(ship.scrap/100);
+  if(currentBand>99) bands.push([currentBand,(currentBand*100)+"–"+(currentBand*100+99)]);
+  function amounts(band) {
+    amount.replaceChildren();quantity(amount,"Лом",ship,"scrap",band*100,band*100+99);
+  }
+  choice(wrap,"Диапазон лома",currentBand,bands,v=>{
+    const band=Number(v);ship.scrap=band*100+(ship.scrap%100);amounts(band);
   });
-  field(parent, title, el, !numeric);
+  wrap.append(amount);amounts(currentBand);
 }
-function loadoutField(parent, title, id, onChange, catalog, locked = false) {
-  const el = make("select");
-  el.add(new Option("Empty", ""));
-  if (id && !Object.hasOwn(catalog, id)) el.add(new Option(id, id));
-  Object.entries(catalog).sort((a,b) => a[1].localeCompare(b[1]))
-    .forEach(([key, name]) => el.add(new Option(name, key)));
-  el.value = id; el.disabled = locked; el.addEventListener("change", () => onChange(el.value));
-  field(parent, title, el);
+function itemOptions(kind,current,list=[]) {
+  const options=[["","Пусто"]];
+  const rows=Object.entries(ITEMS).filter(([id,x])=>x.kind===kind && (!x.ae || session.save.dlc) &&
+    (kind!=="augment" || x.stackable || id===current || !list.some(item=>item.blueprint===id)));
+  rows.sort((a,b)=>a[1].label.localeCompare(b[1].label,"ru")).forEach(([id,x])=>options.push([id,x.label]));
+  if(current && !rows.some(([id])=>id===current)) options.push([current,ITEMS[current]?.label || "Текущий предмет"]);
+  return options;
 }
-function render(save) {
-  edits = { fields: new Map(), weapons: [], cargo: [...(save.cargo || [])] };
-  const ship = $("ship-fields"), roster = $("roster"), mounts = $("mounts"), hold = $("hold");
-  for (const el of [ship,roster,mounts,hold]) el.replaceChildren();
-  input(ship, "Ship name", save.name);
-  RESOURCES.forEach((name, i) => input(ship, name, save.resources[i], 0, 65535));
-  input(ship, "Reactor capacity", save.reactor, save.reactor.value, 25);
-  for (const c of save.crew.filter(c => c.player && !c.drone)) {
-    const row = make("details"), summary = make("summary", c.name.value);
-    row.className = "crew-row";
-    const race = make("span", raceNames[c.race] || c.race.charAt(0).toUpperCase()+c.race.slice(1));
-    race.className = "crew-info"; summary.append(race); row.append(summary);
-    const grid = make("div"); grid.className = "grid"; row.append(grid);
-    input(grid, "Crew name", c.name);
-    input(grid, "Health", c.hp, 0, HEALTH[c.race] || 100);
-    const caps = save.version > 2 && c.race === "human" ? [26,26,100,116,32,14] : [30,30,110,130,36,16];
-    SKILLS.forEach((name, i) => input(grid, name+" XP", c.skills[i], 0, caps[i]));
-    roster.append(row);
-  }
-  if (!roster.children.length) roster.append(make("p","No player crew aboard this ship."));
-  const layout = LAYOUTS[save.id];
-  drawPlan(layout); $("plan-label").textContent = layout ? save.name.value+" · Deck plan" : "Unknown deck plan";
-  $("weapon-hint").textContent = !layout ? "Weapon editing requires a recognized vanilla ship layout." :
-    save.canEquip ? "Replaced weapons start unpowered. Use cargo to carry spares." :
-    "Use cargo to change weapons, then equip them in FTL. Direct mount editing requires an idle weapons system at a clear beacon.";
-  if (!save.weapons) return;
-  const catalog = save.dlc ? { ...WEAPONS, ...AE_WEAPONS } : WEAPONS;
-  for (let i=0; i<layout.slots; i++) {
-    const id = save.weapons[i]?.id || "";
-    edits.weapons.push(id);
-    loadoutField(mounts, "Mount "+(i+1), id, value => edits.weapons[i] = value, catalog, !save.canEquip);
-  }
-  const grid = make("div"); grid.className = "grid"; hold.append(make("h3","Cargo"),grid);
-  for (let i=0;i<Math.max(4,save.cargo.length);i++) {
-    loadoutField(grid, "Cargo "+(i+1), save.cargo[i] || "", value => edits.cargo[i] = value, catalog);
-  }
+function replaceItem(list,index,id) {
+  if(id) list[Math.min(index,list.length)]={blueprint:id};
+  else list.splice(index,1);
 }
-async function openFile(file) {
-  if (!file) return;
-  const serial = ++loadId;
-  parameterSession = null; $("quick-panel").hidden = false; $("quick-panel").disabled = false;
-  $("all-parameters").hidden = true; $("all-parameters").disabled = true;
-  $("quick-mode").setAttribute("aria-pressed","true"); $("all-mode").setAttribute("aria-pressed","false");
-  current = undefined; form.hidden = true; $("result").textContent = "";
-  $("status").className = ""; $("status").textContent = "Reading save…";
-  $("filename").textContent = file.name;
-  try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (serial !== loadId) return;
-    const save = parseSave(bytes);
-    render(save); current = save; form.hidden = false;
-    $("filehint").textContent = save.name.value+" · Sector "+save.sector+" · Save format "+save.version;
-    $("open-label").textContent = "Choose another save";
-    $("status").textContent = "Loaded "+file.name+". Download a copy to keep your edits.";
-  } catch (error) {
-    if (serial !== loadId) return;
-    $("status").className = "error"; $("status").textContent = error.message;
-    $("filehint").textContent = "Choose a supported FTL continue.sav to edit.";
-    drawPlan(); $("plan-label").textContent = "No ship loaded";
-  }
-}
-$("file").addEventListener("change", e => { openFile(e.target.files[0]); e.target.value = ""; });
-for (const name of ["dragover","dragleave","drop"]) $("drop").addEventListener(name,e => {
-  e.preventDefault(); $("drop").classList.toggle("dragging",name==="dragover");
-  if (name==="drop") openFile(e.dataTransfer.files[0]);
-});
-form.addEventListener("input", () => { $("result").textContent = ""; });
-form.addEventListener("invalid", e => { const row = e.target.closest("details"); if (row) row.open = true; },true);
-form.addEventListener("submit", e => {
-  e.preventDefault();
-  if (!current) return;
-  const result = $("result");
-  try {
-    const bytes = parameterSession ? advancedBytes() : exportSave(current, { ...edits, cargo: edits.cargo.filter(Boolean) });
-    parseSave(bytes,current.encoding);
-    const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
-    const link = make("a"); link.href = url; link.download = "continue.sav";
-    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    result.className = ""; result.textContent = "Exported continue.sav";
-  } catch (error) { result.className = "error"; result.textContent = error.message; }
-});
-let parameterSession = null;
-const parameterLabels = {
-  run:"Run statistics", playerShip:"Player ship", playerCombat:"Player combat",
-  nearbyShipAI:"Nearby ship AI", stateVariables:"Event variables", trailingBytes:"Unrecognized trailing bytes"
-};
-const displayKey = key => parameterLabels[key] || (key.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./, c=>c.toUpperCase()));
-const fieldPath = path => path.map(k=>typeof k==="number" ? "["+k+"]" : displayKey(k)).join(" › ");
-const PAGE_SIZE = 40;
-function flattenParameters(value, path = [], out = []) {
-  if (value !== null && typeof value === "object") {
-    for (const [k,v] of Object.entries(value)) flattenParameters(v,[...path,Array.isArray(value)?Number(k):k],out);
-  } else out.push({path,value, label:fieldPath(path)});
-  return out;
-}
-function synchronizeLinkedFields(model,previous) {
-  // FTL stores the active ship identity and sector index twice.
-  function synchronize(a,keyA,b,keyB,oldA,oldB,delta=0) {
-    if (a[keyA]===oldA[keyA] && b[keyB]===oldB[keyB]) return;
-    if (a[keyA]===oldA[keyA]) a[keyA]=typeof b[keyB]==="number" ? b[keyB]+delta : b[keyB];
-    else if (b[keyB]===oldB[keyB]) b[keyB]=typeof a[keyA]==="number" ? a[keyA]-delta : a[keyA];
-    else if (a[keyA] !== (typeof b[keyB]==="number"?b[keyB]+delta:b[keyB])) throw Error("The two copies of "+keyA+" disagree.");
-  }
-  synchronize(model.run,"shipName",model.playerShip,"name",previous.run,previous.playerShip);
-  synchronize(model.run,"shipBlueprint",model.playerShip,"blueprint",previous.run,previous.playerShip);
-  synchronize(model.run,"sectorNumber",model.sector,"sectorIndex",previous.run,previous.sector,1);
-  if (model.format>2) for (const ship of [model.playerShip,model.nearbyShip].filter(Boolean)) {
-    for (const crew of ship.crew) {
-      if (crew.species==="crystal") {
-        crew.lockdownTicks ??= 0; crew.lockdownGoal ??= 50000; crew.unknownOmega ??= 0;
-      } else {
-        delete crew.lockdownTicks; delete crew.lockdownGoal; delete crew.unknownOmega;
+function renderRoster(m) {
+  const root=node("roster"),ship=m.playerShip,playable=ship.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
+  const raceOptions=Object.entries(SPECIES).filter(([r])=>r!=="anaerobic" || session.save.dlc);
+  const names=[...new Set([...playable.map(c=>c.name),...NAMES])];
+  for (const c of playable) {
+    const row=make("details"),head=make("summary"),grid=make("div");
+    row.className="crew-row";grid.className="grid";row.append(head,grid);root.append(row);
+    function contents() {
+      grid.replaceChildren();head.textContent=c.name+" · "+(SPECIES[c.species] || "Член экипажа");
+      choice(grid,"Имя",c.name,pairs(names),v=>{c.name=v;contents();});
+      choice(grid,"Раса",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
+      quantity(grid,"Здоровье",c,"health",1,HEALTH[c.species]||100);
+      for(const [k,label] of Object.entries(SKILL_NAMES)) {
+        const step=skillStep(m.format,c.species,k),level=Math.min(2,Math.floor(c.skills[k]/step));
+        choice(grid,label,level,[[0,"Новичок"],[1,"Специалист"],[2,"Эксперт"]],v=>{c.skills[k]=Number(v)*step;});
       }
     }
+    contents();
+  }
+  if(playable.length<8 && SHIPS[ship.blueprint] && peaceful(m)) {
+    const grid=make("div");grid.className="grid recruit";root.append(grid);
+    choice(grid,"Нанять члена экипажа","",[["","Выберите расу"],...raceOptions],id=>{if(id){hireCrew(m,id);render();}});
   }
 }
-// Changing an existing presence flag in the field view also changes its
-// conditional record. JSON mode exposes that record explicitly.
-function reconcileFieldBranches(model, old) {
-  function conditional(record, before, flag, defaults, active = Boolean) {
-    if (!record || !before || active(record[flag])===active(before[flag])) return;
-    for (const [key,val] of Object.entries(defaults)) {
-      if (active(record[flag])) record[key] ??= structuredClone(val);
-      else delete record[key];
-    }
-  }
-  const emptyShelf=()=>({itemType:0,offers:Array.from({length:3},()=>({available:-1}))});
-  for (const [i,b] of model.beacons.entries()) {
-    const prior=old.beacons[i];
-    conditional(b,prior,"visits",{starscape:"",background:"",x:0,y:0,rotation:0},n=>n>0);
-    conditional(b,prior,"enemyPresent",{enemyEvent:"",enemyBlueprint:"",enemySeed:0});
-    conditional(b,prior,"storePresent",{shelves:[emptyShelf(),emptyShelf()],storeFuel:0,storeMissiles:0,storeDroneParts:0});
-    for (const [j,shelf] of (b.shelves || []).entries()) for(const [k,offer] of shelf.offers.entries()) {
-      const defaults={blueprint:""};
-      if(model.format>=8) defaults.extraData=0;
-      conditional(offer,prior?.shelves?.[j]?.offers?.[k],"available",defaults,n=>n>=0);
-    }
-  }
-  conditional(model.environment,old.environment,"asteroidsPresent",{
-    unknownAlpha:0,strayRockTicks:0,unknownGamma:0,backgroundDriftTicks:0,currentTarget:0
+function render() {
+  const m=session.model,s=m.playerShip,layout=LAYOUTS[s.blueprint],spec=SHIPS[s.blueprint] ||
+    (["PLAYER_SHIP_EASY","PLAYER_SHIP_TUTORIAL"].includes(s.blueprint)?SHIPS.PLAYER_SHIP_HARD:null);
+  const idle=peaceful(m);
+  for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo","systems"]) node(id).replaceChildren();
+  const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae).map(id=>[id,shipLabel(id)]);
+  if(!SHIPS[s.blueprint]) ships.unshift([s.blueprint,shipLabel(s.blueprint)]);
+  choice(node("ship-fields"),"Модель корабля",s.blueprint,ships,id=>{
+    const next=structuredClone(m);refit(next,id);
+    runCodec(session.save,next,session.strings);session.model=next;render();
+  },!idle);
+  choice(node("ship-fields"),"Название корабля",s.name,pairs([...new Set([session.save.name.value,...SHIP_NAMES])]),v=>{
+    s.name=v;m.run.shipName=v;node("plan-label").textContent=v;
   });
-  if (old.shipNearby && !model.shipNearby) {
-    for(const key of ["nearbyShip","flagshipNearby","nearbyShipAI","nearbyCombat","unknownXi"]) delete model[key];
-  }
-}
-
-function encodeModel(model) {
-  const session=parameterSession;
-  if (session.raw) {
-    const bytes=fromHex(model.unmappedBytes);
-    parseSave(bytes,current.encoding);
-    return bytes;
-  }
-  if (!session.json) reconcileFieldBranches(model,session.original);
-  synchronizeLinkedFields(model,session.original);
-  const bytes=runCodec(current,model,session.strings);
-  const parsed=parseSave(bytes,current.encoding);
-  runCodec(parsed);
-  return bytes;
-}
-function newParameterSession(save) {
-  let decoded, reason="";
-  try { decoded=runCodec(save); }
-  catch(error) {
-    reason=error.message;
-    decoded={model:{unmappedBytes:hexBytes(save.bytes)},originalStrings:new Map()};
-  }
-  return { model:decoded.model, original:structuredClone(decoded.model), strings:decoded.originalStrings,
-    raw:reason, rows:flattenParameters(decoded.model), page:0, problems:new Map(), json:false };
-}
-function parameterCategories(preserve=false) {
-  const select=$("param-group"), old=select.value;
-  select.replaceChildren(new Option("Every section",""));
-  for (const [key,value] of Object.entries(parameterSession.model)) {
-    select.add(new Option(displayKey(key),key));
-    if (["playerShip","playerCombat","nearbyShip","nearbyCombat"].includes(key)) {
-      for (const child of Object.keys(value)) if (value[child] && typeof value[child]==="object") {
-        select.add(new Option(displayKey(key)+" › "+displayKey(child),key+"."+child));
-      }
-    }
-  }
-  if (preserve && [...select.options].some(o=>o.value===old)) select.value=old;
-  $("param-notice").textContent=parameterSession.raw ? "This layout could not be decoded. The full save is available as hexadecimal bytes. "+parameterSession.raw : "";
-  $("param-notice").hidden=!parameterSession.raw;
-}
-function drawParameters() {
-  const session=parameterSession, group=$("param-group").value;
-  const terms=$("param-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const rows=session.rows.filter(row=>(!group || group.split(".").every((k,i)=>row.path[i]===k)) &&
-    terms.every(term=>(row.label+" "+row.value).toLowerCase().includes(term)));
-  session.page=Math.max(0,Math.min(session.page,Math.ceil(rows.length/PAGE_SIZE)-1));
-  const start=session.page*PAGE_SIZE;
-  $("param-count").textContent=rows.length ? (start+1)+"–"+Math.min(start+PAGE_SIZE,rows.length)+" of "+rows.length+" parameters" : "No matching parameters.";
-  $("param-prev").disabled=!start;
-  $("param-next").disabled=start+PAGE_SIZE>=rows.length;
-  const list=$("param-list"); list.replaceChildren();
-  const collection=group.split(".").reduce((v,k)=>v?.[k],session.model);
-  const listKind=group.split(".").at(-1);
-  const templates={cargo:{blueprint:"LASER_BURST_1"},augments:{blueprint:"ADV_SCANNERS"},
-    stateVariables:{id:"",value:0},quests:{eventId:"",beaconId:0},distantQuests:{eventId:""},
-    breaches:{x:0,y:0,health:100},startingCrew:{species:"human",name:"Crew"}};
-  const editableList=Array.isArray(collection) && Object.hasOwn(templates,listKind);
-  const limit=({cargo:4,augments:3})[listKind] ?? 256;
-  $("add-entry").hidden=!editableList;
-  $("add-entry").disabled=!editableList || collection.length>=limit;
-  function changeList(change) {
-    try {
-      ensureParameterInputs(); change();
-      session.rows=flattenParameters(session.model); drawParameters();
-      $("result").textContent="";
-    } catch(e) { $("result").className="error"; $("result").textContent=e.message; }
-  }
-  $("add-entry").onclick=()=>changeList(()=>{
-    collection.push({...templates[listKind]}); $("param-search").value="";
-    session.page=Math.floor((collection.length*Object.keys(templates[listKind]).length-1)/PAGE_SIZE);
-  });
-  for (const row of rows.slice(start,start+PAGE_SIZE)) {
-    const path=row.path, key=path.at(-1), parent=path.slice(0,-1).reduce((v,k)=>v[k],session.model);
-    const line=make("div"); line.className="parameter";
-    const label=make("label");
-    label.append(make("small",path.length>1?fieldPath(path.slice(0,-1)):"Save file"),make("strong",displayKey(String(key))));
-    let control, parseValue;
-    if (typeof row.value==="boolean") {
-      control=make("select"); control.add(new Option("On","true")); control.add(new Option("Off","false"));
-      parseValue=()=>control.value==="true";
-    } else if (key==="difficulty" && path[0]==="run") {
-      control=make("select");
-      ["Easy","Normal",...(current.version>2?["Hard"]:[])].forEach((v,i)=>control.add(new Option(v,String(i))));
-      parseValue=()=>Number(control.value);
-    } else if (key==="species") {
-      control=make("select");
-      const races=new Set([parent[key],...Object.keys(HEALTH)]);
-      for (const race of races) control.add(new Option(raceNames[race] || displayKey(race),race));
-      parseValue=()=>control.value;
-    } else {
-      control=make(typeof row.value==="string" && (row.value.length>100 || key==="trailingBytes") ? "textarea":"input");
-      if (typeof row.value==="number") {
-        control.type="number"; control.step="1"; control.min="-2147483648"; control.max="2147483647"; control.required=true;
-        parseValue=()=>control.valueAsNumber;
-      } else parseValue=()=>control.value;
-    }
-    const entryId=JSON.stringify(path);
-    control.id="param-"+(++fieldId); label.htmlFor=control.id;
-    control.setAttribute("aria-label",row.label);
-    control.value=session.problems.get(entryId)?.draft ?? parent[key];
-    if (session.problems.has(entryId)) control.setCustomValidity(session.problems.get(entryId).message);
-    if (key==="format") { control.readOnly=true; control.title="Determined by the loaded FTL save."; }
-    control.addEventListener("input",()=>{
-      const val=parseValue();
-      const error=typeof val==="number" && (!Number.isInteger(val)||val < -2147483648||val>2147483647) ? "Enter a signed 32-bit integer." : "";
-      control.setCustomValidity(error);
-      if(error) session.problems.set(entryId,{draft:control.value,message:error,path:row.label});
-      else { session.problems.delete(entryId); parent[key]=val; row.value=val; }
-      $("result").textContent="";
+  choice(node("ship-fields"),"Сложность",m.run.difficulty,[[0,"Легко"],[1,"Нормально"],...(m.format>2?[[2,"Сложно"]]:[])],v=>m.run.difficulty=Number(v));
+  node("refit-note").textContent=idle?"Смена модели устанавливает штатные системы и снаряжение. Экипаж, груз и запасы переходят на новый корабль.":"Сменить модель и установленное снаряжение можно у свободного маяка.";
+  const stats=node("stats");
+  quantity(stats,"Корпус",s,"hull",1,spec?.hull||30);
+  const used=Object.entries(s.systems).reduce((n,[k,sys])=>n+(PASSIVE.has(k)?0:sys.power||0),0);
+  quantity(stats,"Реактор",s,"reactor",Math.max(1,used),25);
+  for(const [key,label] of [["fuel","Топливо"],["missiles","Ракеты"],["droneParts","Детали дронов"]]) quantity(stats,label,s,key,0,100);
+  scrapField(stats,s);
+  for(const [k,sys] of Object.entries(s.systems)) if(sys.capacity) {
+    const min=Math.max(1,(PASSIVE.has(k)?0:sys.power||0)+(sys.batteryPower||0)+(sys.damagedBars||0));
+    choice(node("systems"),SYSTEM_NAMES[k],sys.capacity,pairs(range(min,SYSTEM_MAX[k]||sys.capacity)),v=>{
+      sys.capacity=Number(v);
+      if(PASSIVE.has(k)) sys.power=Math.max(0,sys.capacity-sys.damagedBars);
+      if(k==="shields" && s.shieldState) s.shieldState.layers=Math.min(s.shieldState.layers,Math.floor(sys.capacity/2));
     });
-    if (key==="blueprint" && control.tagName==="INPUT") {
-      const source=path.includes("augments")?"aug":path.includes("weapons")?"weapon":path.includes("drones")?"drone":path[0]==="cargo"?"cargo":null;
-      if(source) control.setAttribute("list","blueprints-"+source);
-    }
-    line.append(label,control); list.append(line);
-    if (editableList && key===Object.keys(templates[listKind]).at(-1)) {
-      const button=make("button","Remove entry "+(Number(path.at(-2))+1)); button.type="button"; button.className="remove-entry";
-      button.onclick=()=>changeList(()=>collection.splice(path.at(-2),1)); line.append(button);
+  }
+  for(const [kind,container,count,system,label] of [
+    ["weapons","mounts",layout.slots,"weapons","Оружие"],["drones","drones",spec?.droneSlots||2,"droneControl","Дрон"]]) {
+    const list=s[kind],type=kind==="weapons"?"weapon":"drone";
+    if(!s.systems[system].capacity) {node(container).append(make("p","Система не установлена."));continue;}
+    for(let i=0;i<Math.max(count,list.length);i++) {
+      const id=list[i]?.blueprint || "";
+      choice(node(container),label+" "+(i+1),id,itemOptions(type,id),v=>{equip(m,kind,i,v);render();},!idle);
     }
   }
-}
-function ensureParameterInputs() {
-  const error=parameterSession.problems.values().next().value;
-  if(error) throw Error(error.path+" — "+error.message);
-}
-function advancedBytes() {
-  ensureParameterInputs();
-  let model=parameterSession.model;
-  if(parameterSession.json) {
-    try { model=JSON.parse($("param-json").value); }
-    catch(e) { throw Error("Invalid JSON. "+e.message); }
-  }
-  return encodeModel(structuredClone(model));
-}
-function showJson(active) {
-  $("param-json-panel").hidden=!active; $("param-field-panel").hidden=active;
-  $("json-toggle").textContent=active?"Apply JSON and show fields":"Edit as JSON";
-  parameterSession.json=active;
-}
-function switchEditor(advanced) {
-  if(!current || Boolean(parameterSession)===advanced) return;
-  const result=$("result");
-  try {
-    if (!form.reportValidity()) return;
-    const bytes=advanced ? exportSave(current,{...edits,cargo:edits.cargo.filter(Boolean)}) : advancedBytes();
-    const next=parseSave(bytes,current.encoding);
-    const session=advanced ? newParameterSession(next) : null;
-    current=next; parameterSession=session;
-    render(next);
-    $("quick-panel").hidden=advanced; $("all-parameters").hidden=!advanced;
-    $("quick-panel").disabled=advanced; $("all-parameters").disabled=!advanced;
-    $("quick-mode").setAttribute("aria-pressed",String(!advanced));
-    $("all-mode").setAttribute("aria-pressed",String(advanced));
-    if (advanced) {
-      $("param-search").value=""; parameterCategories(); showJson(false); drawParameters();
-    }
-    result.textContent="";
-  } catch(e) { result.className="error"; result.textContent=e.message; }
-}
-$("quick-mode").onclick=()=>switchEditor(false);
-$("all-mode").onclick=()=>switchEditor(true);
-for (const id of ["param-group","param-search"]) $(id).addEventListener("input",()=>{
-  parameterSession.page=0; drawParameters();
-});
-$("param-prev").onclick=()=>{parameterSession.page--; drawParameters();};
-$("param-next").onclick=()=>{parameterSession.page++; drawParameters();};
-$("json-toggle").onclick=()=>{
-  try {
-    if (parameterSession.json) {
-      const next=parseSave(advancedBytes(),current.encoding);
-      const session=newParameterSession(next); current=next; parameterSession=session;
-      parameterCategories(true); showJson(false); drawParameters();
-    } else {
-      ensureParameterInputs();
-      const draft=structuredClone(parameterSession.model);
-      if (!parameterSession.raw) {
-        reconcileFieldBranches(draft,parameterSession.original);
-        synchronizeLinkedFields(draft,parameterSession.original);
+  for(let i=0;i<Math.max(3,s.augments.length);i++) {
+    const id=s.augments[i]?.blueprint || "";
+    choice(node("augments"),"Модуль "+(i+1),id,itemOptions("augment",id,s.augments),v=>{const before=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
+      replaceItem(s.augments,i,v);
+      const after=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
+      if(s.shieldState && before!==after) {
+        s.shieldState.energyMax=after?5:0;s.shieldState.energyLayers=after?5:0;
       }
-      $("param-json").value=JSON.stringify(draft,null,2); showJson(true);
+      render();});
+  }
+  for(let i=0;i<Math.max(4,m.cargo.length);i++) {
+    const id=m.cargo[i]?.blueprint || "", options=[["","Пусто"]];
+    for(const [k,label] of [["weapon","Оружие"],["drone","Дрон"]]) {
+      for(const [key,title] of itemOptions(k,"").slice(1)) options.push([key,label+" · "+title]);
     }
-    $("result").textContent="";
-  } catch(e) { $("result").className="error"; $("result").textContent=e.message; }
-};
-
-for (const [type,ids] of Object.entries({...BLUEPRINT_IDS,cargo:Object.values(BLUEPRINT_IDS).flat()})) {
-  const data=make("datalist"); data.id="blueprints-"+type;
-  for (const id of ids) data.append(new Option(id,id));
-  document.body.append(data);
+    if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Текущий груз"]);
+    choice(node("cargo"),"Груз "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
+  }
+  renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;
+}
+function renderBasic() {
+  const save=session.save, edits=session.edits;
+  for (const id of ["ship-fields","stats","systems","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
+  node("refit-note").textContent="Для этой планировки доступны параметры, которые удалось прочитать.";
+  node("systems").append(make("p","Для этой планировки список недоступен."));
+  choice(node("ship-fields"),"Название корабля",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
+  const labels=["Корпус","Топливо","Детали дронов","Ракеты","Лом"];
+  save.resources.forEach((f,i)=>choice(node("stats"),labels[i],f.value,pairs(range(i===0?1:0,[30,100,100,100,999][i])),v=>edits.fields.set(f,Number(v))));
+  choice(node("stats"),"Реактор",save.reactor.value,pairs(range(save.reactor.value,25)),v=>edits.fields.set(save.reactor,Number(v)));
+  for(const c of save.crew.filter(c=>c.player && !c.drone)) {
+    const row=make("details"),grid=make("div");row.className="crew-row";grid.className="grid";
+    row.append(make("summary",c.name.value),grid);node("roster").append(row);
+    choice(grid,"Имя",c.name.value,pairs([c.name.value,...NAMES]),v=>edits.fields.set(c.name,v));
+    choice(grid,"Здоровье",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
+    Object.entries(SKILL_NAMES).forEach(([k,title],i)=>{
+      const f=c.skills[i],step=skillStep(save.version,c.race,k);
+      choice(grid,title,Math.min(2,Math.floor(f.value/step)),[[0,"Новичок"],[1,"Специалист"],[2,"Эксперт"]],v=>edits.fields.set(f,Number(v)*step));
+    });
+  }
+  if(save.weapons) {
+    for(let i=0;i<LAYOUTS[save.id].slots;i++) {
+      const id=save.weapons[i]?.id||"";
+      choice(node("mounts"),"Оружие "+(i+1),id,itemOptions("weapon",id),v=>edits.weapons[i]=v,!save.canEquip);
+    }
+  }
+  if(save.cargo) for(let i=0;i<Math.max(4,save.cargo.length);i++) {
+    const id=save.cargo[i]||"";
+    choice(node("cargo"),"Груз "+(i+1),id,itemOptions("weapon",id),v=>edits.cargo[i]=v);
+  }
+  drawPlan(LAYOUTS[save.id]);node("plan-label").textContent=save.name.value;
 }
 
+async function openFile(file) {
+  if(!file)return;
+  const serial=++loadId;
+  session=null;node("editor").hidden=true;node("status").className="";node("status").textContent="Читаю сохранение…";node("result").textContent="";
+  try {
+    const bytes=new Uint8Array(await file.arrayBuffer());if(serial!==loadId)return;
+    const save=parseSave(bytes);
+    let decoded;
+    try { decoded=runCodec(save); } catch { /* Custom layouts can still use the verified save prefix. */ }
+    if(decoded && LAYOUTS[decoded.model.playerShip.blueprint]) {
+      session={save,model:decoded.model,strings:decoded.originalStrings};render();
+    } else {
+      session={save,edits:{fields:new Map(),weapons:(save.weapons||[]).map(w=>w.id),cargo:[...(save.cargo||[])]}};
+      renderBasic();
+    }
+    node("editor").hidden=false;node("filename").textContent=file.name;
+    node("filehint").textContent=save.name.value+" · Сектор "+save.sector;
+    node("status").textContent="Сохранение открыто. После изменений скачайте копию.";
+  } catch(error) {
+    if(serial!==loadId)return;
+    session=null;node("status").className="error";node("status").textContent="Не удалось открыть файл. Выберите continue.sav из обычной FTL или Advanced Edition.";
+    node("filename").textContent="Открыть сохранение";node("filehint").textContent="Перетащите continue.sav сюда.";
+    drawPlan(LAYOUTS.PLAYER_SHIP_HARD);node("plan-label").textContent="Кестрел A";
+  }
+}
+node("file").onchange=e=>{openFile(e.target.files[0]);e.target.value="";};
+for(const name of ["dragover","dragleave","drop"]) node("drop").addEventListener(name,e=>{
+  e.preventDefault();node("drop").classList.toggle("dragging",name==="dragover");if(name==="drop")openFile(e.dataTransfer.files[0]);
+});
+node("editor").onsubmit=e=>{
+  e.preventDefault();if(!session)return;
+  try{
+    const bytes=session.model ? runCodec(session.save,session.model,session.strings)
+      : exportSave(session.save,{...session.edits,cargo:session.edits.cargo.filter(Boolean)});
+    const check=parseSave(bytes,session.save.encoding);
+    if(session.model) runCodec(check);
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"})),a=make("a");
+    a.href=url;a.download="continue.sav";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    node("result").className="";node("result").textContent="Копия сохранения готова.";
+  }catch(error){node("result").className="error";node("result").textContent="Не удалось собрать сохранение. "+error.message;}
+};
 drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
+
 </script>
 </body>
 </html>

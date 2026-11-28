@@ -1,11 +1,13 @@
 # FTL Full Save Editor
 
-Open `index.html` in a browser and choose an FTL `continue.sav`. The editor runs offline and downloads a separate copy of your run.
+Откройте `index.html` в браузере и выберите `continue.sav`. Редактор работает локально. Значения игровых параметров выбираются из списков. Кнопка «Скачать continue.sav» создаёт отдельную копию.
 
-**Quick edits** covers ship resources, crew skills, and weapon loadouts. **All parameters** lets you search the decoded save, filter by section, and edit individual fields. Select a collection such as Cargo or Augments to add or remove entries. Use **Edit as JSON** for nested records and other lists. Switching modes carries your edits forward.
+- **Корабль.** Выберите модель и название, сложность, прочность корпуса, запасы, мощность реактора и уровни установленных систем. Списки учитывают режим Advanced Edition.
+- **Экипаж.** Выберите имя, расу, здоровье и уровень каждого из шести навыков. У свободного маяка можно нанять члена экипажа, если есть место.
+- **Снаряжение.** Выберите оружие, дронов, модули улучшения и содержимое грузового отсека. Новое оружие и дроны устанавливаются без питания.
 
-The editor recognizes vanilla save formats 2, 7, 8, 9, and 11. Fields depend on the version and what is present in the run. For example, a nearby ship has its own crew, rooms, systems, and combat state. Some serialized fields still have unknown meanings. Trailing bytes are preserved and exposed as hexadecimal data. If the quick editor can open a modded save whose full layout is unknown, All parameters offers a hexadecimal view.
+При смене модели у свободного маяка корабль получает штатную планировку, системы и снаряжение выбранной модели. Экипаж, запасы и груз переходят на новый корабль. Смена модели заменяет прежние установленные улучшения. Чтобы вернуться к исходному варианту, снова откройте исходный файл.
 
-Export checks the binary layout, including record counts and conditional fields. FTL also uses blueprint IDs, room references, and gameplay rules that depend on the installed game data. Keep the original save when testing advanced changes in game.
+Поддерживаются форматы ванильной FTL 2, 7, 8, 9 и 11. Для нестандартных планировок набор доступных параметров зависит от того, какие части сохранения удалось прочитать. Перед заменой сохранения выйдите из игры и оставьте исходный файл как резервную копию.
 
-Run the format checks with `node --test`.
+Проверки формата и смены кораблей запускаются командой `node --test`.

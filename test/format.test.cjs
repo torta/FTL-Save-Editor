@@ -108,3 +108,30 @@ test("enemy ship, combat data, and active projectiles survive edits",()=>{
   assert.deepEqual(structuredClone(runCodec(next).model),structuredClone(model));
   assert.deepEqual(Buffer.from(runCodec(next,runCodec(next).model)),Buffer.from(next.bytes));
 });
+
+test("all selectable hulls and their starting equipment round-trip in compatible formats",()=>{
+  const {SHIPS,LAYOUTS,refit,hireCrew,setSpecies,equip}=vm.runInContext("({SHIPS,LAYOUTS,refit,hireCrew,setSpecies,equip})",context);
+  for(const version of [2,7,8,9,11]) {
+    const save=parseSave(fixture(version));
+    for(const [id,ship] of Object.entries(SHIPS)) {
+      if(version===2 && ship.ae) continue;
+      const {model,originalStrings}=runCodec(save);
+      if(model.projectiles) model.projectiles=[];
+      hireCrew(model,"human");const member=model.playerShip.crew[0];
+      member.skills.engines=12;member.name="Alex";
+      refit(model,id);
+      setSpecies(member,"crystal",version);
+      if(model.playerShip.systems.weapons.capacity) equip(model,"weapons",0,"ION_1");
+      if(model.playerShip.systems.droneControl.capacity) equip(model,"drones",0,"DEFENSE_1");
+      const bytes=runCodec(save,model,originalStrings), next=runCodec(parseSave(bytes));
+      const actual=next.model.playerShip;
+      assert.equal(actual.blueprint,id);
+      assert.equal(actual.graphics,ship.gfx);
+      assert.equal(actual.rooms.length,LAYOUTS[id].rooms.length);
+      assert.equal(actual.doors.length,LAYOUTS[id].doors);
+      assert.equal(actual.crew[0].skills.engines,12);
+      assert.equal(actual.crew[0].roomId>=0,true);
+      assert.deepEqual(structuredClone(next.model),structuredClone(model));
+    }
+  }
+});
