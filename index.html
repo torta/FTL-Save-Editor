@@ -1414,10 +1414,10 @@ async function artEntryBlob(entry,type) {
   if(inflated.size!==entry.unpacked) throw Error("Invalid compressed FTL entry.");
   return new Blob([inflated],{type});
 }
+const artMetadata=["blueprints.xml","dlcBlueprints.xml","dlcBlueprintsOverwrite.xml","animations.xml","dlcAnimations.xml"].map(name=>"data/"+name);
 async function readEquipmentArt(entries) {
-  const files=["blueprints.xml","dlcBlueprints.xml","dlcBlueprintsOverwrite.xml","animations.xml","dlcAnimations.xml"];
-  const sources=await Promise.all(files.map(async name=>{
-    const blob=await artEntryBlob(entries.get("data/"+name),"text/xml");
+  const sources=await Promise.all(artMetadata.map(async path=>{
+    const blob=await artEntryBlob(entries.get(path),"text/xml");
     return blob?(await blob.text()).replace(/<!--[\s\S]*?-->/g,""):"";
   }));
   // Game XML can have multiple roots and varies in text encoding. These tags
@@ -1527,6 +1527,41 @@ const resourceArt={"Fuel":"fuel","Missiles":"missiles","Drone parts":"drones","S
 const artSystemIds={piloting:"pilot",droneControl:"drones",mindControl:"mind"};
 const artPacks=new Map();
 let artEntries=new Map(), equipmentArt=new Map(), artLoad=0, bitmapCache=new Map();
+let artDatabase, artworkSaved=false;
+
+function artworkStorage(mode,action) {
+  artDatabase ??= new Promise((resolve,reject)=>{
+    const request=indexedDB.open("ftl-save-editor-artwork",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("artwork");
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  }).catch(error=>{artDatabase=undefined;throw error;});
+  return artDatabase.then(db=>new Promise((resolve,reject)=>{
+    const transaction=db.transaction("artwork",mode);
+    const request=action(transaction.objectStore("artwork"));
+    transaction.oncomplete=()=>resolve(request.result);
+    transaction.onabort=()=>reject(transaction.error);
+  }));
+}
+
+function artworkPack(entries,type) {
+  const images=/^img\/(?:weapons\/.+|people\/[^/]+_(?:base|player_yellow|sheet)|ship\/(?:drones\/.+|[^/]+_base)|ships_glow\/[^/]+_base|icons\/s_[^/]+|ui_icons\/icon_[^/]+|upgradeUI\/Equipment\/box_augment_on)\.png$/;
+  return new Map([...entries].filter(([path])=>type==="data"?artMetadata.includes(path):images.test(path)));
+}
+
+async function copyArtworkPacks(packs) {
+  const copies=new Map();
+  for(const [type,entries] of packs) {
+    const copy=new Map();
+    for(const [path,entry] of entries) {
+      if(Math.max(entry.size,entry.unpacked)>12*1024*1024) continue;
+      const bytes=await entry.file.slice(entry.start,entry.start+entry.size).arrayBuffer();
+      copy.set(path,{...entry,file:new Blob([bytes]),start:0});
+    }
+    copies.set(type,copy);
+  }
+  return copies;
+}
 
 function assetFor(kind,key) {
   if(kind==="item") {
@@ -1600,6 +1635,35 @@ function useArtwork(entries,items) {
   document.querySelectorAll(".game-art[data-art-kind]").forEach(updateArt);
 }
 
+async function prepareArtwork(packs) {
+  const entries=new Map();
+  for(const pack of packs.values()) for(const [path,entry] of pack) entries.set(path,entry);
+  return [entries,await readEquipmentArt(entries)];
+}
+
+function artworkStatus(saved) {
+  const hasImages=artPacks.has("images"), ready=hasImages && artPacks.has("data");
+  node("art-label").textContent=ready?"Change FTL artwork":"Add FTL archive";
+  node("art-clear").hidden=false;
+  node("art-status").textContent=ready?(saved?"FTL artwork saved in this browser.":"FTL artwork loaded for this session."):
+    hasImages?"Ship and crew artwork loaded. Add data.dat for weapon and drone artwork.":
+    "Blueprints loaded. Add resource.dat for the sprites.";
+}
+
+const restoredArtwork=(async ()=>{
+  try {
+    const packs=await artworkStorage("readonly",store=>store.get("packs"));
+    if(!packs?.size) return;
+    const artwork=await prepareArtwork(packs);
+    for(const [type,entries] of packs) artPacks.set(type,entries);
+    artworkSaved=true;
+    useArtwork(...artwork);
+    if(!artLoad) artworkStatus(true);
+  } catch {
+    // Artwork remains optional when this browser blocks local storage.
+  }
+})();
+
 node("art-packs").onchange=async event=>{
   const files=[...event.target.files];
   event.target.value="";
@@ -1608,41 +1672,54 @@ node("art-packs").onchange=async event=>{
   status.className="";
   status.textContent="Reading FTL artwork…";
   try {
+    await restoredArtwork;
+    if(serial!==artLoad) return;
     const next=new Map(artPacks);
     const indexes=await Promise.all(files.map(indexArtPack));
     for(const entries of indexes) {
       const data=entries.has("data/blueprints.xml"), images=entries.has("img/people/human_base.png") ||
         entries.has("img/people/human_player_yellow.png") || entries.has("img/icons/s_weapons_overlay.png");
       if(!data && !images) throw Error("Choose ftl.dat, or data.dat and resource.dat, from FTL.");
-      if(data) next.set("data",entries);
-      if(images) next.set("images",entries);
+      if(data) next.set("data",artworkPack(entries,"data"));
+      if(images) next.set("images",artworkPack(entries,"images"));
     }
-    const merged=new Map();
-    for(const pack of new Set(next.values())) for(const [key,entry] of pack) merged.set(key,entry);
-    const items=await readEquipmentArt(merged);
+    const artwork=await prepareArtwork(next);
     if(serial!==artLoad) return;
     artPacks.clear();
     for(const [key,entries] of next) artPacks.set(key,entries);
-    useArtwork(merged,items);
-    const ready=next.has("images") && next.has("data");
-    label.textContent=ready?"Change FTL artwork":"Add FTL archive";
-    node("art-clear").hidden=false;
-    status.textContent=ready?"FTL artwork loaded for this session.":
-      next.has("images")?"Ship and crew artwork loaded. Add data.dat for weapon and drone artwork.":
-      "Blueprints loaded. Add resource.dat for the sprites.";
+    useArtwork(...artwork);
+    artworkStatus(false);
+    try {
+      const copies=await copyArtworkPacks(next);
+      if(serial!==artLoad) return;
+      await artworkStorage("readwrite",store=>store.put(copies,"packs"));
+      artworkSaved=true;
+      if(serial===artLoad) artworkStatus(true);
+    } catch {
+      if(serial===artLoad) status.textContent+=" Browser storage is unavailable for this import.";
+    }
   } catch(error) {
     if(serial!==artLoad) return;
+    if(artPacks.size) artworkStatus(artworkSaved);
     status.className="error";
     status.textContent="Couldn’t load FTL artwork. "+error.message;
   }
 };
-node("art-clear").onclick=()=>{
-  artLoad++;
+node("art-clear").onclick=async ()=>{
+  const serial=++artLoad;
   artPacks.clear();useArtwork(new Map(),new Map());
   node("art-clear").hidden=true;
   node("art-label").textContent="Load FTL artwork";node("art-packs").focus();
   node("art-status").className="";
   node("art-status").textContent="Choose ftl.dat, or data.dat and resource.dat, from your FTL installation.";
+  try {
+    await artworkStorage("readwrite",store=>store.delete("packs"));
+    if(serial===artLoad) artworkSaved=false;
+  } catch {
+    if(serial!==artLoad || !artworkSaved) return;
+    node("art-clear").hidden=false;
+    node("art-status").textContent="Couldn’t remove saved artwork from this browser. Try Remove artwork again.";
+  }
 };
 
 const pairs=values=>values.map(v=>[v,String(v)]);
