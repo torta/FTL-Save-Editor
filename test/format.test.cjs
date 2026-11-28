@@ -135,3 +135,36 @@ test("all selectable hulls and their starting equipment round-trip in compatible
     }
   }
 });
+
+test("system installation and removal rebuild the version-specific records",()=>{
+  const {SHIPS,refit,changeSystem,systemLoadout}=vm.runInContext("({SHIPS,refit,changeSystem,systemLoadout})",context);
+  for(const version of [2,7,8,9,11]) {
+    const save=parseSave(fixture(version)),{model}=runCodec(save);
+    const spec=SHIPS.PLAYER_SHIP_HARD;
+    if(model.projectiles) model.projectiles=[];
+    refit(model,"PLAYER_SHIP_HARD");
+    const {add,installed}=systemLoadout(model,spec);
+    assert(add.includes("droneControl"));assert(!installed.includes("droneControl"));
+    assert.equal(add.includes("hacking"),version>2 && model.run.advancedEdition===true);
+    for(const key of add) {
+      const copy=structuredClone(model);changeSystem(copy,spec,key,true);
+      const reload=runCodec(parseSave(runCodec(save,copy))).model;
+      assert(reload.playerShip.systems[key].capacity>0);
+      if(key==="clonebay") assert.equal(reload.playerShip.systems.medbay.capacity,0);
+      changeSystem(reload,spec,key,false);
+      assert.equal(runCodec(parseSave(runCodec(save,reload))).model.playerShip.systems[key].capacity,0);
+    }
+    const items=model.playerShip.weapons.map(w=>w.blueprint);
+    const full=structuredClone(model);full.cargo=Array(4).fill({blueprint:"ION_1"});
+    assert.throws(()=>changeSystem(full,spec,"weapons",false),/cargo/);
+    assert.equal(full.playerShip.weapons.length,items.length);
+    changeSystem(model,spec,"weapons",false);
+    assert.deepEqual(Array.from(model.cargo.slice(-items.length),i=>i.blueprint),Array.from(items));
+    changeSystem(model,spec,"weapons",true);
+    assert.equal(runCodec(parseSave(runCodec(save,model))).model.playerShip.weapons.length,0);
+    if(version>2) {
+      model.run.advancedEdition=false;
+      assert(!systemLoadout(model,spec).add.includes("clonebay"));
+    }
+  }
+});

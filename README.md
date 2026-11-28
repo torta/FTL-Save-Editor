@@ -2,7 +2,7 @@
 
 Open `index.html` in a browser and choose your `continue.sav` file. The editor runs offline. Select values from the dropdowns and use **Download copy** to export your edited run.
 
-- **Ship** — choose the ship model, name, difficulty, hull, supplies, reactor capacity, and installed system levels. The available choices reflect the save’s Advanced Edition setting.
+- **Ship** — choose the ship model, name, difficulty, hull, supplies, reactor capacity, and system levels. Under **Ship systems**, install or remove systems compatible with your layout at a clear beacon. Switching between a Medbay and Clone Bay uses the same slot. Removing Weapons or Drone Control moves its equipped items to cargo if they fit. The available choices reflect the save’s Advanced Edition setting.
 - **Crew** — choose names, species, health, and training levels for all six skills. You can hire crew at a clear beacon if there is room aboard.
 - **Equipment** — choose equipped weapons, drones, augmentations, and cargo. Newly equipped weapons and drones start unpowered.
 

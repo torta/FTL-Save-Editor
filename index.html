@@ -124,8 +124,9 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
       <button role="tab" id="tab-weapons" type="button" aria-controls="weapons" aria-selected="false" tabindex="-1">Equipment</button>
     </div>
     <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
-      <h3>Resources and power</h3><div id="stats" class="grid"></div>
-      <h3>System levels</h3><div id="systems" class="grid"></div></section>
+      <h3>Ship systems</h3><p id="system-hint"></p><div id="system-loadout" class="grid"></div>
+      <h3>Installed system levels</h3><div id="systems" class="grid"></div>
+      <h3>Resources and power</h3><div id="stats" class="grid"></div></section>
     <section class="panel" id="crew" role="tabpanel" aria-labelledby="tab-crew" hidden><h2>Crew</h2><div id="roster"></div></section>
     <section class="panel" id="weapons" role="tabpanel" aria-labelledby="tab-weapons" hidden><h2>Equipment</h2>
       <h3>Weapons</h3><div id="mounts" class="grid"></div>
@@ -1085,6 +1086,74 @@ function berths(s) {
   return positions.filter(([i,j],n,all)=>all.findIndex(([r,t])=>r===i && t===j)===n &&
     !["medbay","clonebay"].some(k=>s.systems[k]?.capacity && spec.systems[k]?.[0]===i && (spec.stations[k]?.[0]??1)===j));
 }
+const AE_SYSTEMS = new Set(["battery","clonebay","mindControl","hacking"]);
+const MEDICAL_SYSTEMS = new Set(["medbay","clonebay"]);
+function systemLoadout(m,spec) {
+  const systems=m.playerShip.systems;
+  const installed=Object.keys(systems).filter(k=>systems[k].capacity>0);
+  const used=installed.filter(k=>!PASSIVE.has(k)).length;
+  const add=Object.keys(spec.systems).filter(k=>systems[k] && !systems[k].capacity &&
+    (!AE_SYSTEMS.has(k) || m.run.advancedEdition));
+  const remove=installed.filter(k=>k!=="piloting" && k!=="engines" && spec.systems[k]);
+  return {installed,used,add,remove};
+}
+function medicalPartner(key) {
+  return key==="medbay"?"clonebay":"medbay";
+}
+// Conditional records must be created or removed together with their system.
+function setSystemRuntime(m,key,enabled,spec) {
+  if(m.format===2) return;
+  const s=m.playerShip,c=m.playerCombat;
+  function entry(obj,field,create) {
+    if(enabled) obj[field]=create();else delete obj[field];
+  }
+  switch(key) {
+    case "clonebay": entry(s,"clonebay",()=>({buildTicks:0,buildGoal:0,doomTicks:0})); break;
+    case "battery": entry(s,"backupBattery",()=>({active:false,usedPower:0,dischargeTicks:0})); break;
+    case "cloaking": entry(s,"cloak",()=>({unknownAlpha:0,unknownBeta:0,ticksGoal:0,ticks:-2147483648})); break;
+    case "weapons": entry(c,"weaponModules",()=>[]); break;
+    case "artillery": entry(c,"artillery",()=>newWeaponModule(spec.artillery,m.format)); break;
+    case "mindControl":
+      entry(c,"mindControlTicks",()=>0);entry(c,"mindControlGoal",()=>0);break;
+    case "hacking":
+      entry(c,"hacking",()=>({targetSystem:-1,unknownBeta:0,droneVisible:false,unknownDelta:0,disruptionTicks:0,disruptionGoal:10000,disrupting:false,pod:newPod("HACKING")}));break;
+  }
+}
+function changeSystem(m,spec,key,install) {
+  const s=m.playerShip,sys=s.systems[key],loadout=systemLoadout(m,spec);
+  if(!peaceful(m)) throw Error("Save at a clear beacon to change installed systems.");
+  if(!(install?loadout.add:loadout.remove).includes(key)) throw Error("This system change is unavailable for this ship.");
+  const swap=install && MEDICAL_SYSTEMS.has(key) && s.systems[medicalPartner(key)]?.capacity>0;
+  if(install && !PASSIVE.has(key) && !swap && loadout.used>=8) throw Error("All eight system slots are occupied. Remove a system first.");
+  if(swap) changeSystem(m,spec,medicalPartner(key),false);
+  if(!install) {
+    if(key==="clonebay" && s.crew.some(c=>c.cloneReady>0)) throw Error("Wait for cloning to finish before removing the Clone Bay.");
+    if(key==="battery" && (s.backupBattery?.active || s.backupBattery?.usedPower)) throw Error("Wait for the Backup Battery to deactivate first.");
+    const kind=key==="weapons"?"weapons":key==="droneControl"?"drones":null;
+    if(kind) {
+      if(m.cargo.length+s[kind].length>4) throw Error("Make room in cargo for the equipped "+kind+" first.");
+      if(kind==="drones" && (m.playerCombat?.drones.some(d=>d.deployed) || s.drones.some(d=>d.roomId>=0))) throw Error("Deactivate deployed drones before removing Drone Control.");
+      for(const item of s[kind]) m.cargo.push({blueprint:item.blueprint});
+      s[kind]=[];
+      if(kind==="drones" && m.playerCombat) m.playerCombat.drones=[];
+    }
+    if(sys.batteryPower && s.backupBattery) s.backupBattery.usedPower=Math.max(0,s.backupBattery.usedPower-sys.batteryPower);
+    if(key==="shields" && s.shieldState) {s.shieldState.layers=0;s.shieldState.rechargeTicks=0;}
+  }
+  const capacity=install ? Math.max(1,spec.systems[key][1],key==="shields"||key==="droneControl"?2:1) : 0;
+  s.systems[key]=systemState(capacity,PASSIVE.has(key)?capacity:0,m.format>2);
+  setSystemRuntime(m,key,install,spec);
+  if(m.format>2) {
+    const room=s.rooms[spec.systems[key][0]],station=spec.stations[key] || DEFAULT_STATIONS[key];
+    const terminal=install && station && station[1]!==4 && station[0]>=0 && station[0]<room.tiles.length;
+    room.stationSquare=terminal?station[0]:-1;room.stationDirection=terminal?station[1]:4;
+    if(key==="doors") for(const door of s.doors) {
+      const hp=2+2*capacity,damage=Math.max(0,door.currentMaxHealth-door.health);
+      door.currentMaxHealth=hp;door.nominalHealth=hp;door.health=Math.max(0,hp-damage);
+    }
+  }
+}
+
 function refit(m,id) {
   if(!SHIPS[id] || !peaceful(m)) throw Error("Save at a clear beacon to change ships.");
   const s=m.playerShip, spec=SHIPS[id], layout=LAYOUTS[id], ae=m.format>2;
@@ -1112,14 +1181,8 @@ function refit(m,id) {
     const energy=spec.augments.includes("ENERGY_SHIELD")?5:0;
     s.shieldState={layers:Math.floor(s.systems.shields.power/2)||0,energyLayers:energy,energyMax:energy,rechargeTicks:0,dropAnimating:false,dropTicks:0,raiseAnimating:false,raiseTicks:0,energyAnimating:false,energyTicks:0,impactX:0,impactY:0};
     for(const k of ["clonebay","backupBattery","cloak"]) delete s[k];
-    if(s.systems.clonebay.capacity) s.clonebay={buildTicks:0,buildGoal:0,doomTicks:0};
-    if(s.systems.battery.capacity) s.backupBattery={active:false,usedPower:0,dischargeTicks:0};
-    if(s.systems.cloaking.capacity) s.cloak={unknownAlpha:0,unknownBeta:0,ticksGoal:0,ticks:-2147483648};
-    const combat=m.playerCombat={drones:[],standaloneDrones:[]};
-    if(s.systems.weapons.capacity) combat.weaponModules=[];
-    if(s.systems.artillery.capacity) combat.artillery=newWeaponModule(spec.artillery,m.format);
-    if(s.systems.mindControl.capacity) Object.assign(combat,{mindControlTicks:0,mindControlGoal:0});
-    if(s.systems.hacking.capacity) combat.hacking={targetSystem:-1,unknownBeta:0,droneVisible:false,unknownDelta:0,disruptionTicks:0,disruptionGoal:10000,disrupting:false,pod:newPod("HACKING")};
+    m.playerCombat={drones:[],standaloneDrones:[]};
+    for(const [key,sys] of Object.entries(s.systems)) if(sys.capacity) setSystemRuntime(m,key,true,spec);
   }
   spec.weapons.forEach((w,i)=>equip(m,"weapons",i,w));
   spec.drones.forEach((d,i)=>equip(m,"drones",i,d));
@@ -1317,7 +1380,7 @@ function render() {
   const m=session.model,s=m.playerShip,layout=LAYOUTS[s.blueprint],spec=SHIPS[s.blueprint] ||
     (["PLAYER_SHIP_EASY","PLAYER_SHIP_TUTORIAL"].includes(s.blueprint)?SHIPS.PLAYER_SHIP_HARD:null);
   const idle=peaceful(m);
-  for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo","systems"]) node(id).replaceChildren();
+  for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo","systems","system-loadout"]) node(id).replaceChildren();
   const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae).map(id=>[id,shipLabel(id)]);
   if(!SHIPS[s.blueprint]) ships.unshift([s.blueprint,shipLabel(s.blueprint)]);
   choice(node("ship-fields"),"Ship model",s.blueprint,ships,id=>{
@@ -1335,6 +1398,25 @@ function render() {
   quantity(stats,"Reactor",s,"reactor",Math.max(1,used),25);
   for(const [key,label] of [["fuel","Fuel"],["missiles","Missiles"],["droneParts","Drone parts"]]) quantity(stats,label,s,key,0,100);
   scrapField(stats,s);
+  if(spec) {
+    const {used,add,remove}=systemLoadout(m,spec);
+    const root=node("system-loadout");
+    node("system-hint").textContent=used+"/8 main systems. "+(idle?"Subsystems use separate slots.":"Save at a clear beacon to change systems.");
+    function apply(key,install) {
+      if(!key)return;
+      const next=structuredClone(m);
+      changeSystem(next,spec,key,install);
+      runCodec(session.save,next,session.strings);session.model=next;render();
+    }
+    const available=add.filter(k=>used<8 || PASSIVE.has(k) || (MEDICAL_SYSTEMS.has(k) && s.systems[medicalPartner(k)]?.capacity));
+    const installs=available.map(k=>{
+      const other=medicalPartner(k);
+      const suffix=MEDICAL_SYSTEMS.has(k) && s.systems[other]?.capacity?" (replaces "+SYSTEM_NAMES[other]+")":"";
+      return [k,SYSTEM_NAMES[k]+suffix];
+    });
+    choice(root,"Install system","",[["",installs.length?"Choose a system":used>=8?"Remove a main system first":"No systems available"],...installs],v=>apply(v,true),!idle||!installs.length);
+    choice(root,"Remove system","",[["","Choose an installed system"],...remove.map(k=>[k,SYSTEM_NAMES[k]])],v=>apply(v,false),!idle||!remove.length);
+  }
   for(const [k,sys] of Object.entries(s.systems)) if(sys.capacity) {
     const min=Math.max(1,(PASSIVE.has(k)?0:sys.power||0)+(sys.batteryPower||0)+(sys.damagedBars||0));
     choice(node("systems"),SYSTEM_NAMES[k],sys.capacity,pairs(range(min,SYSTEM_MAX[k]||sys.capacity)),v=>{
@@ -1375,6 +1457,7 @@ function render() {
 function renderBasic() {
   const save=session.save, edits=session.edits;
   for (const id of ["ship-fields","stats","systems","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
+  node("system-hint").textContent="System installation is unavailable for this layout.";
   node("refit-note").textContent="Only recognized fields can be edited for this layout.";
   node("systems").append(make("p","System levels are unavailable for this layout."));
   choice(node("ship-fields"),"Ship name",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
