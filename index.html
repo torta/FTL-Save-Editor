@@ -18,25 +18,25 @@ header{border-bottom:1px solid var(--line)}
 .mark{font:900 39px/1 var(--mono);color:var(--accent);transform:skewX(-16deg)}
 .bar i{height:19px;border-left:1px solid #586366;margin:0 1px}
 main{padding-bottom:50px}.intro{margin:55px 0 26px}
-h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(44px,6.5vw,76px);font-weight:620;line-height:1.03;letter-spacing:-.065em}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(44px,6.5vw,76px);font-weight:620;line-height:1.03;letter-spacing:-.04em}
 .intro p{margin-top:13px;font-size:17px;color:var(--muted)}
 .hangar{display:grid;grid-template-columns:1fr 1.05fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .filebox{padding:32px 36px;display:flex;flex-direction:column;align-items:flex-start}.kicker,figcaption,dt,small{font-family:var(--mono)}
 .kicker,figcaption{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
 h2{font-size:29px;letter-spacing:-.04em;line-height:1.2}
 .filebox h2{margin:14px 0 8px;overflow-wrap:anywhere}.filebox p:not(.kicker),.panel>p,.location p,.crew-info{color:var(--muted);font-size:14px}
-.button{background:var(--accent);color:#1c2817;border:none;border-radius:6px;display:inline-flex;align-items:center;gap:13px;font:650 14px/1 inherit;font-family:inherit;font-size:14px;font-weight:650;padding:12px 16px;cursor:pointer}
+.button{background:var(--accent);color:#1c2817;border:none;border-radius:6px;display:inline-flex;align-items:center;gap:13px;font-family:inherit;font-size:14px;font-weight:650;padding:12px 16px;cursor:pointer}
 .button:hover{background:#e3ffb0}.open{margin-top:24px}.open b{font-size:20px;line-height:16px}
 .hidden-file{position:absolute;opacity:0;width:1px;height:1px}
 :focus-visible,.hidden-file:focus-visible+.open{outline:2px solid #eaffc5;outline-offset:4px}
-small{display:block;color:var(--muted);font-size:10px;margin-top:12px}figure{display:flex;flex-direction:column;border-left:1px solid var(--line);background-color:#172123}
+small{display:block;color:var(--muted);font-size:12px;margin-top:12px}figure{display:flex;flex-direction:column;border-left:1px solid var(--line);background-color:#172123}
 .graph{flex:1;display:grid;place-items:center;min-height:140px;background-image:linear-gradient(#80998c12 1px,transparent 1px),linear-gradient(90deg,#80998c12 1px,transparent 1px);background-size:20px 20px}
-canvas{display:block;width:100%;max-height:214px;object-fit:contain}figcaption{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 15px;font-size:10px;color:#cfdbcf}figcaption span:last-child{color:#92a59f}
+canvas{display:block;width:100%;max-height:214px;object-fit:contain}figcaption{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 15px;font-size:12px;color:#cfdbcf}figcaption span:last-child{color:#92a59f}
 #status{margin:15px 1px 28px;color:var(--muted);font:12px/1.5 var(--mono)}.error{color:#ffae9c!important}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav a{background:#253134;padding:8px 16px;border-radius:5px;color:var(--text);text-decoration:none}nav a:hover{color:var(--accent)}
 .panel{border-top:1px solid var(--line);padding:25px 0 30px;scroll-margin-top:20px}.panel h2{margin-bottom:19px}.panel h3{font-size:17px;margin:18px 0 9px}.panel>p{margin:-9px 0 17px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:5px;color:#c4cecb;font-size:13px}.field.wide{grid-column:1/-1;max-width:560px}
-input:not([type=file]),select{width:100%;min-width:0;font:15px/1.3 inherit;font-family:inherit;font-size:15px;color:var(--text);background:#202c30;border:1px solid #4f5f60;border-radius:5px;padding:10px}
+input:not([type=file]),select{width:100%;min-width:0;line-height:1.3;font-family:inherit;font-size:15px;color:var(--text);background:#202c30;border:1px solid #4f5f60;border-radius:5px;padding:10px}
 select{
   appearance:none;
   -webkit-appearance:none;
@@ -54,36 +54,84 @@ dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;
 @media(max-width:650px){.bar,main{padding-left:18px;padding-right:18px}.bar{height:58px}.intro{margin:35px 0 20px}.hangar{grid-template-columns:1fr}.filebox{padding:24px}figure{border-left:0;border-top:1px solid var(--line)}canvas{max-height:150px}.graph{min-height:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .scrap{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:440px}.recruit{margin-top:14px;max-width:360px}.grid p{color:var(--muted)}
+
+[hidden]{display:none!important}
+:root{--control:#202c30;--bar-height:66px}
+header{position:sticky;top:0;z-index:5;background:var(--bg)}
+.bar{min-height:var(--bar-height);height:auto;gap:12px}
+.bar-title{font-size:15px}.toolbar{margin-left:auto;display:flex;align-items:center;gap:16px}
+.button,.text-button,select,.tabs button{min-height:44px}
+.text-button,.tabs button{font:inherit;cursor:pointer;color:var(--text);background:transparent;border:0}
+.text-button{padding:5px 9px;text-decoration:underline;text-underline-offset:4px}
+.text-button:disabled{opacity:.45;cursor:default}.toolbar .button{gap:8px}
+body.loaded .intro,body.loaded .filebox .kicker,body.loaded .filebox small,body.loaded figcaption{display:none}
+body.loaded .hangar{margin:24px 0 12px;grid-template-columns:minmax(0,1fr) minmax(180px,30%)}
+body.loaded .filebox{padding:18px 24px;display:grid;align-content:center;grid-template-columns:1fr auto;column-gap:18px}
+body.loaded #filename{grid-column:1;margin:0;font-size:clamp(24px,4vw,40px);overflow-wrap:anywhere}
+body.loaded #filehint{grid-column:1;margin-top:3px}
+body.loaded .open{grid-column:2;grid-row:1/3;align-self:center;margin:0;background:transparent;border:1px solid var(--line);color:var(--text)}
+body.loaded .graph{min-height:84px}body.loaded canvas{max-height:95px}
+#status:empty{display:none}#status{line-height:1.45;font-family:inherit;font-size:14px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:0}
+.tabs button{border-bottom:3px solid transparent;padding:7px 2px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}
+.tabs button:focus-visible{outline-offset:-3px}.panel{border:0;padding:22px 0 8px}
+.panel h2{font-size:25px}.panel h3{margin:25px 0 12px}
+#ship-fields{grid-template-columns:2fr 1.3fr 1fr}
+#mounts,#cargo,#augments,#drones{grid-template-columns:repeat(2,minmax(0,1fr))}
+#edit-state{font-size:13px;color:var(--muted)}#edit-state.changed{color:var(--accent)}
+#feedback{position:sticky;top:var(--bar-height);z-index:3;background:var(--bg);margin:0;padding:8px 0;color:var(--accent);font-size:14px}#feedback:empty{display:none}
+.crew-row{padding:0 16px}.crew-row summary{padding:11px 0;min-height:46px}.crew-row .grid{margin:2px 0 16px}
+select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
+.crew-health{float:right;color:var(--muted);font-size:13px;padding-top:2px}
+#refit-note{margin:10px 0 17px;font-size:13px}
+@media(max-width:650px){
+  :root{--bar-height:58px}.bar{gap:8px}.bar .mark,.bar i,body.loaded .bar-title{display:none}
+  .toolbar{gap:6px}.toolbar .button{padding:9px 12px}
+  body.loaded .hangar{grid-template-columns:minmax(0,1fr);margin-top:16px}
+  body.loaded .filebox{padding:14px;column-gap:8px}body.loaded figure{display:none}
+  body.loaded #filehint{font-size:12px}.tabs{gap:15px}.tabs button{font-size:15px}
+  #edit-state{display:none}body.loaded .mobile-state{display:block;grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:13px}
+  #ship-fields{grid-template-columns:1fr 1fr}#ship-fields>.field:first-child{grid-column:1/-1}
+  #mounts,#cargo,#augments,#drones{grid-template-columns:1fr}
+  .panel h2{font-size:23px}.panel{padding-top:18px}.recruit{max-width:none}
+}
+.mobile-state{display:none}
+@media(max-width:400px){.scrap{width:100%;gap:10px}.field{min-width:0}.tabs{justify-content:space-between;gap:4px}}
 </style>
 </head>
 <body>
-<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i>Редактор сохранений</div></header>
+<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i><span class="bar-title">Редактор сохранений</span>
+  <div class="toolbar" id="toolbar" hidden><span id="edit-state" role="status"></span><button id="undo" class="text-button" type="button" disabled>Отменить</button><button form="editor" type="submit" class="button">Скачать копию</button></div></div></header>
 <main>
   <div class="intro"><h1>Ангар</h1><p>Корабль, экипаж и снаряжение вашего забега.</p></div>
   <section class="hangar" aria-label="Сохранение">
     <div class="filebox" id="drop">
-      <p class="kicker">Сохранение</p>
       <h2 id="filename">Открыть сохранение</h2>
       <p id="filehint">Перетащите сюда <code>continue.sav</code> или выберите файл на устройстве.</p>
       <input type="file" id="file" class="hidden-file">
       <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Выбрать файл</span></label>
-      <small>Файл обрабатывается на устройстве.</small>
+      <span class="mobile-state" id="mobile-state"></span><small>Файл обрабатывается на устройстве.</small>
     </div>
     <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="План корабля"></canvas></div><figcaption><span id="plan-label">Кестрел A</span><span>ВИД СВЕРХУ</span></figcaption></figure>
   </section>
-  <p id="status" role="status" aria-live="polite">Откройте сохранение, чтобы изменить параметры.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <p id="feedback" role="status"></p>
   <form id="editor" hidden>
-    <nav aria-label="Разделы"><a href="#ship">Корабль</a><a href="#crew">Экипаж</a><a href="#weapons">Снаряжение</a></nav>
-    <section class="panel" id="ship"><h2>Корабль</h2><p id="refit-note"></p><div id="ship-fields" class="grid"></div>
+    <div class="tabs" role="tablist" aria-label="Разделы редактора">
+      <button role="tab" id="tab-ship" type="button" aria-controls="ship" aria-selected="true">Корабль</button>
+      <button role="tab" id="tab-crew" type="button" aria-controls="crew" aria-selected="false" tabindex="-1">Экипаж</button>
+      <button role="tab" id="tab-weapons" type="button" aria-controls="weapons" aria-selected="false" tabindex="-1">Снаряжение</button>
+    </div>
+    <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship"><h2>Корабль</h2><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
       <h3>Запасы и мощность</h3><div id="stats" class="grid"></div>
       <h3>Уровни систем</h3><div id="systems" class="grid"></div></section>
-    <section class="panel" id="crew"><h2>Экипаж</h2><div id="roster"></div></section>
-    <section class="panel" id="weapons"><h2>Снаряжение</h2>
+    <section class="panel" id="crew" role="tabpanel" aria-labelledby="tab-crew" hidden><h2>Экипаж</h2><div id="roster"></div></section>
+    <section class="panel" id="weapons" role="tabpanel" aria-labelledby="tab-weapons" hidden><h2>Снаряжение</h2>
       <h3>Оружие</h3><div id="mounts" class="grid"></div>
       <h3>Дроны</h3><div id="drones" class="grid"></div>
       <h3>Модули улучшения</h3><div id="augments" class="grid"></div>
       <h3>Грузовой отсек</h3><div id="cargo" class="grid"></div></section>
-    <div class="actions"><button class="button" type="submit">Скачать continue.sav <span aria-hidden="true">↓</span></button><span id="result" role="status"></span></div>
   </form>
   <details class="location"><summary>Где найти сохранение?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Выйдите из FTL перед заменой файла. Сохраните оригинал как резервную копию.</p></details>
 </main>
@@ -1138,6 +1186,36 @@ function drawPlan(layout) {
 
 const NAMES=["Alex","Sam","Charlie","Robin","Max","Ari","Lee","Morgan","Kim","Riley","Kai","Ash","Lynn","Taylor","Jesse","Iris"];
 let session, loadId=0, nextId=0;
+let undoStack=[], currentBytes, downloadedBytes, hasDownloaded=false, loadedFileName="";
+const equalBytes=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i]);
+function saveBytes() {
+  return session.model ? runCodec(session.save,session.model,session.strings)
+    : exportSave(session.save,{...session.edits,cargo:session.edits.cargo.filter(Boolean)});
+}
+function showEditState() {
+  const dirty=!equalBytes(currentBytes,downloadedBytes);
+  const message=dirty?"Есть правки для скачивания":hasDownloaded?"Копия скачана":"Файл открыт";
+  node("edit-state").textContent=message;
+  node("mobile-state").textContent=message;
+  node("edit-state").classList.toggle("changed",dirty);
+  node("undo").disabled=!undoStack.length;
+}
+function showTab(id,focus=false) {
+  for(const tab of document.querySelectorAll('[role="tab"]')) {
+    const active=tab.getAttribute("aria-controls")===id;
+    tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;
+    node(tab.getAttribute("aria-controls")).hidden=!active;
+    if(active && focus) tab.focus();
+  }
+}
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>showTab(tab.getAttribute("aria-controls"));
+  tab.onkeydown=e=>{
+    const dest={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if(dest!==undefined){e.preventDefault();showTab(tabs[dest].getAttribute("aria-controls"),true);}
+  };
+});
 const node=id=>document.getElementById(id);
 const pairs=values=>values.map(v=>[v,String(v)]);
 const range=(from,to)=>Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i);
@@ -1145,11 +1223,39 @@ function choice(parent,title,value,options,change,disabled=false) {
   const wrap=make("div"),label=make("label",title),el=make("select");
   wrap.className="field";el.id="choice-"+(++nextId);label.htmlFor=el.id;
   if(!options.some(([key])=>String(key)===String(value))) options=[[value,String(value)],...options];
-  for(const [key,text] of options) el.add(new Option(text,String(key)));
+  let currentGroup;
+  for(const [key,text,group] of options) {
+    const option=new Option(text,String(key));
+    if(!group) {el.add(option);continue;}
+    if(currentGroup?.label!==group) {
+      currentGroup=make("optgroup");currentGroup.label=group;el.append(currentGroup);
+    }
+    currentGroup.append(option);
+  }
   el.value=String(value);el.disabled=disabled;
   el.onchange=()=>{
-    try {change(el.value);node("result").className="";node("result").textContent="";}
-    catch(error){el.value=String(value);node("result").className="error";node("result").textContent=error.message;}
+    const owner=el.closest(".panel"), row=el.closest(".crew-row");
+    const openRows=[...document.querySelectorAll(".crew-row")].map(r=>r.open);
+    const rowIndex=row?[...document.querySelectorAll(".crew-row")].indexOf(row):-1;
+    const hadFocus=document.activeElement===el;
+    try {
+      change(el.value);
+      const next=saveBytes();
+      if(!equalBytes(currentBytes,next)){
+        undoStack.push(currentBytes);if(undoStack.length>30)undoStack.shift();currentBytes=next;
+      }
+      if(!el.isConnected) {
+        const rows=[...document.querySelectorAll(".crew-row")];
+        rows.forEach((r,i)=>{if(openRows[i])r.open=true;});
+        const scope=rowIndex<0?owner:rows[rowIndex];
+        if(hadFocus && scope) {
+          const target=[...scope.querySelectorAll("label")].find(l=>l.textContent===title);
+          (target?.control || document.querySelector('[role="tab"][aria-selected="true"]')).focus({preventScroll:true});
+        }
+      }
+      showEditState();node("feedback").className="";node("feedback").textContent="";
+    }
+    catch(error){el.value=String(value);node("feedback").className="error";node("feedback").textContent=error.message;}
   };
   wrap.append(label,el);parent.append(wrap);return el;
 }
@@ -1191,9 +1297,10 @@ function renderRoster(m) {
     row.className="crew-row";grid.className="grid";row.append(head,grid);root.append(row);
     function contents() {
       grid.replaceChildren();head.textContent=c.name+" · "+(SPECIES[c.species] || "Член экипажа");
+      const hp=make("span",c.health+" ОЗ");hp.className="crew-health";head.append(hp);
       choice(grid,"Имя",c.name,pairs(names),v=>{c.name=v;contents();});
       choice(grid,"Раса",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
-      quantity(grid,"Здоровье",c,"health",1,HEALTH[c.species]||100);
+      choice(grid,"Здоровье",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);hp.textContent=v+" ОЗ";});
       for(const [k,label] of Object.entries(SKILL_NAMES)) {
         const step=skillStep(m.format,c.species,k),level=Math.min(2,Math.floor(c.skills[k]/step));
         choice(grid,label,level,[[0,"Новичок"],[1,"Специалист"],[2,"Эксперт"]],v=>{c.skills[k]=Number(v)*step;});
@@ -1218,7 +1325,7 @@ function render() {
     runCodec(session.save,next,session.strings);session.model=next;render();
   },!idle);
   choice(node("ship-fields"),"Название корабля",s.name,pairs([...new Set([session.save.name.value,...SHIP_NAMES])]),v=>{
-    s.name=v;m.run.shipName=v;node("plan-label").textContent=v;
+    s.name=v;m.run.shipName=v;node("plan-label").textContent=v;node("filename").textContent=v;
   });
   choice(node("ship-fields"),"Сложность",m.run.difficulty,[[0,"Легко"],[1,"Нормально"],...(m.format>2?[[2,"Сложно"]]:[])],v=>m.run.difficulty=Number(v));
   node("refit-note").textContent=idle?"Смена модели устанавливает штатные системы и снаряжение. Экипаж, груз и запасы переходят на новый корабль.":"Сменить модель и установленное снаряжение можно у свободного маяка.";
@@ -1258,12 +1365,12 @@ function render() {
   for(let i=0;i<Math.max(4,m.cargo.length);i++) {
     const id=m.cargo[i]?.blueprint || "", options=[["","Пусто"]];
     for(const [k,label] of [["weapon","Оружие"],["drone","Дрон"]]) {
-      for(const [key,title] of itemOptions(k,"").slice(1)) options.push([key,label+" · "+title]);
+      for(const [key,title] of itemOptions(k,"").slice(1)) options.push([key,title,label]);
     }
     if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Текущий груз"]);
     choice(node("cargo"),"Груз "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
   }
-  renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;
+  renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;node("filename").textContent=s.name;
 }
 function renderBasic() {
   const save=session.save, edits=session.edits;
@@ -1297,29 +1404,46 @@ function renderBasic() {
   drawPlan(LAYOUTS[save.id]);node("plan-label").textContent=save.name.value;
 }
 
+function decodeSession(bytes,encoding) {
+  const save=parseSave(bytes,encoding);let decoded;
+  try { decoded=runCodec(save); } catch { /* Custom layouts may only have a readable prefix. */ }
+  if(decoded && LAYOUTS[decoded.model.playerShip.blueprint]) return {save,model:decoded.model,strings:decoded.originalStrings};
+  return {save,edits:{fields:new Map(),weapons:(save.weapons||[]).map(w=>w.id),cargo:[...(save.cargo||[])]}};
+}
+function displaySession() {
+  if(session.model) render();else renderBasic();
+  node("filename").textContent=session.model?.playerShip.name || session.save.name.value;
+  node("filehint").textContent=loadedFileName+" · Сектор "+session.save.sector;
+  node("filename").setAttribute("aria-level","1");node("open-label").textContent="Сменить файл";
+  node("editor").hidden=false;node("toolbar").hidden=false;
+  document.body.classList.add("loaded");showEditState();
+}
+node("undo").onclick=()=>{
+  if(!undoStack.length)return;
+  const bytes=undoStack.at(-1),next=decodeSession(bytes,session.save.encoding);
+  const expanded=[...document.querySelectorAll(".crew-row")].map(row=>row.open);
+  undoStack.pop();currentBytes=bytes;session=next;
+  displaySession();
+  document.querySelectorAll(".crew-row").forEach((row,i)=>{row.open=Boolean(expanded[i]);});
+  if(node("undo").disabled) document.querySelector('[role="tab"][aria-selected="true"]').focus({preventScroll:true});
+  node("feedback").className="";node("feedback").textContent="Последнее изменение отменено.";
+};
 async function openFile(file) {
   if(!file)return;
   const serial=++loadId;
-  session=null;node("editor").hidden=true;node("status").className="";node("status").textContent="Читаю сохранение…";node("result").textContent="";
+  node("status").className="";node("status").textContent="Читаю сохранение…";
   try {
     const bytes=new Uint8Array(await file.arrayBuffer());if(serial!==loadId)return;
-    const save=parseSave(bytes);
-    let decoded;
-    try { decoded=runCodec(save); } catch { /* Custom layouts can still use the verified save prefix. */ }
-    if(decoded && LAYOUTS[decoded.model.playerShip.blueprint]) {
-      session={save,model:decoded.model,strings:decoded.originalStrings};render();
-    } else {
-      session={save,edits:{fields:new Map(),weapons:(save.weapons||[]).map(w=>w.id),cargo:[...(save.cargo||[])]}};
-      renderBasic();
+    const next=decodeSession(bytes);
+    if(session && !equalBytes(currentBytes,downloadedBytes) && !window.confirm("Открыть другой файл? Текущие правки ещё не скачаны.")) {
+      node("status").textContent="";return;
     }
-    node("editor").hidden=false;node("filename").textContent=file.name;
-    node("filehint").textContent=save.name.value+" · Сектор "+save.sector;
-    node("status").textContent="Сохранение открыто. После изменений скачайте копию.";
-  } catch(error) {
+    session=next;loadedFileName=file.name;hasDownloaded=false;undoStack=[];currentBytes=bytes;downloadedBytes=bytes;
+    node("feedback").textContent="";node("status").textContent="";displaySession();showTab("ship");
+  } catch {
     if(serial!==loadId)return;
-    session=null;node("status").className="error";node("status").textContent="Не удалось открыть файл. Выберите continue.sav из обычной FTL или Advanced Edition.";
-    node("filename").textContent="Открыть сохранение";node("filehint").textContent="Перетащите continue.sav сюда.";
-    drawPlan(LAYOUTS.PLAYER_SHIP_HARD);node("plan-label").textContent="Кестрел A";
+    node("status").className="error";
+    node("status").textContent="Не удалось прочитать файл. Выберите continue.sav из FTL или Advanced Edition."+(session?" Ваши правки сохранены в редакторе.":"");
   }
 }
 node("file").onchange=e=>{openFile(e.target.files[0]);e.target.value="";};
@@ -1329,14 +1453,13 @@ for(const name of ["dragover","dragleave","drop"]) node("drop").addEventListener
 node("editor").onsubmit=e=>{
   e.preventDefault();if(!session)return;
   try{
-    const bytes=session.model ? runCodec(session.save,session.model,session.strings)
-      : exportSave(session.save,{...session.edits,cargo:session.edits.cargo.filter(Boolean)});
+    const bytes=saveBytes();
     const check=parseSave(bytes,session.save.encoding);
     if(session.model) runCodec(check);
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"})),a=make("a");
     a.href=url;a.download="continue.sav";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-    node("result").className="";node("result").textContent="Копия сохранения готова.";
-  }catch(error){node("result").className="error";node("result").textContent="Не удалось собрать сохранение. "+error.message;}
+    downloadedBytes=bytes;hasDownloaded=true;showEditState();node("feedback").className="";node("feedback").textContent="Файл continue.sav готов к скачиванию.";
+  }catch(error){node("feedback").className="error";node("feedback").textContent="Не удалось собрать сохранение. "+error.message;}
 };
 drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
 
