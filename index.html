@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <!-- Offline adaptation of https://torta.github.io/FTL-Save-Editor/
      Save format reference: https://github.com/Vhati/ftl-profile-editor
      Layout dimensions and weapon statistics are from FTL game data. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FTL · Редактор сохранений</title>
+<title>FTL · Save Editor</title>
 <style>
 :root{color-scheme:dark;--bg:#11181b;--panel:#1d272b;--line:#3a494b;--text:#f2f3e8;--muted:#adb9b7;--accent:#d4f893;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
@@ -101,39 +101,39 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
 </style>
 </head>
 <body>
-<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i><span class="bar-title">Редактор сохранений</span>
-  <div class="toolbar" id="toolbar" hidden><span id="edit-state" role="status"></span><button id="undo" class="text-button" type="button" disabled>Отменить</button><button form="editor" type="submit" class="button">Скачать копию</button></div></div></header>
+<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i><span class="bar-title">Save Editor</span>
+  <div class="toolbar" id="toolbar" hidden><span id="edit-state" role="status"></span><button id="undo" class="text-button" type="button" disabled>Undo</button><button form="editor" type="submit" class="button">Download copy</button></div></div></header>
 <main>
-  <div class="intro"><h1>Ангар</h1><p>Корабль, экипаж и снаряжение вашего забега.</p></div>
-  <section class="hangar" aria-label="Сохранение">
+  <div class="intro"><h1>Hangar</h1><p>Edit your ship, crew, and loadout.</p></div>
+  <section class="hangar" aria-label="Save file">
     <div class="filebox" id="drop">
-      <h2 id="filename">Открыть сохранение</h2>
-      <p id="filehint">Перетащите сюда <code>continue.sav</code> или выберите файл на устройстве.</p>
+      <h2 id="filename">Open a saved run</h2>
+      <p id="filehint">Drop <code>continue.sav</code> here or choose it from your device.</p>
       <input type="file" id="file" class="hidden-file">
-      <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Выбрать файл</span></label>
-      <span class="mobile-state" id="mobile-state"></span><small>Файл обрабатывается на устройстве.</small>
+      <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Choose save file</span></label>
+      <span class="mobile-state" id="mobile-state"></span><small>Your save stays on this device.</small>
     </div>
-    <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="План корабля"></canvas></div><figcaption><span id="plan-label">Кестрел A</span><span>ВИД СВЕРХУ</span></figcaption></figure>
+    <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="Ship layout"></canvas></div><figcaption><span id="plan-label">Kestrel A</span><span>TOP VIEW</span></figcaption></figure>
   </section>
   <p id="status" role="status" aria-live="polite"></p>
   <p id="feedback" role="status"></p>
   <form id="editor" hidden>
-    <div class="tabs" role="tablist" aria-label="Разделы редактора">
-      <button role="tab" id="tab-ship" type="button" aria-controls="ship" aria-selected="true">Корабль</button>
-      <button role="tab" id="tab-crew" type="button" aria-controls="crew" aria-selected="false" tabindex="-1">Экипаж</button>
-      <button role="tab" id="tab-weapons" type="button" aria-controls="weapons" aria-selected="false" tabindex="-1">Снаряжение</button>
+    <div class="tabs" role="tablist" aria-label="Editor sections">
+      <button role="tab" id="tab-ship" type="button" aria-controls="ship" aria-selected="true">Ship</button>
+      <button role="tab" id="tab-crew" type="button" aria-controls="crew" aria-selected="false" tabindex="-1">Crew</button>
+      <button role="tab" id="tab-weapons" type="button" aria-controls="weapons" aria-selected="false" tabindex="-1">Equipment</button>
     </div>
-    <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship"><h2>Корабль</h2><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
-      <h3>Запасы и мощность</h3><div id="stats" class="grid"></div>
-      <h3>Уровни систем</h3><div id="systems" class="grid"></div></section>
-    <section class="panel" id="crew" role="tabpanel" aria-labelledby="tab-crew" hidden><h2>Экипаж</h2><div id="roster"></div></section>
-    <section class="panel" id="weapons" role="tabpanel" aria-labelledby="tab-weapons" hidden><h2>Снаряжение</h2>
-      <h3>Оружие</h3><div id="mounts" class="grid"></div>
-      <h3>Дроны</h3><div id="drones" class="grid"></div>
-      <h3>Модули улучшения</h3><div id="augments" class="grid"></div>
-      <h3>Грузовой отсек</h3><div id="cargo" class="grid"></div></section>
+    <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
+      <h3>Resources and power</h3><div id="stats" class="grid"></div>
+      <h3>System levels</h3><div id="systems" class="grid"></div></section>
+    <section class="panel" id="crew" role="tabpanel" aria-labelledby="tab-crew" hidden><h2>Crew</h2><div id="roster"></div></section>
+    <section class="panel" id="weapons" role="tabpanel" aria-labelledby="tab-weapons" hidden><h2>Equipment</h2>
+      <h3>Weapons</h3><div id="mounts" class="grid"></div>
+      <h3>Drones</h3><div id="drones" class="grid"></div>
+      <h3>Augmentations</h3><div id="augments" class="grid"></div>
+      <h3>Cargo hold</h3><div id="cargo" class="grid"></div></section>
   </form>
-  <details class="location"><summary>Где найти сохранение?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Выйдите из FTL перед заменой файла. Сохраните оригинал как резервную копию.</p></details>
+  <details class="location"><summary>Where can I find my save?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep a backup of the original file.</p></details>
 </main>
 <script>
 const LAYOUTS = {
@@ -222,104 +222,104 @@ const SHIPS = {
   "PLAYER_SHIP_MANTIS_3": {"name":"The Theseus","gfx":"mantis_cruiser_3","ae":true,"offset":[3,0],"systems":{"piloting":[7,1],"doors":[9,1],"sensors":[10,1],"oxygen":[5,1],"shields":[6,2],"engines":[0,2],"weapons":[12,2],"droneControl":[16,0],"medbay":[3,0],"clonebay":[3,2],"teleporter":[15,1],"cloaking":[13,0],"battery":[11,0],"mindControl":[8,0],"hacking":[2,0]},"stations":{"doors":[1,2],"sensors":[1,0],"shields":[2,3],"hacking":[0,2]},"droneSlots":2,"hull":30,"reactor":8,"weapons":["BOMB_LOCK","BOMB_STUN"],"drones":[],"augments":["CREW_STIMS"],"artillery":null}
 };
 const ITEMS = {
-  "LASER_BURST_1": {"kind":"weapon","label":"Стандартный лазер Мод I","ae":false,"power":1,"cooldown":10000},
-  "LASER_BURST_2": {"kind":"weapon","label":"Сдвоенный лазер","ae":false,"power":1,"cooldown":10000},
-  "LASER_BURST_2_A": {"kind":"weapon","label":"Импульсный лазер Мод I","ae":false,"power":2,"cooldown":11000},
-  "LASER_BURST_3": {"kind":"weapon","label":"Импульсный лазер Мод II","ae":false,"power":2,"cooldown":12000},
-  "LASER_BURST_5": {"kind":"weapon","label":"Импульсный лазер Мод III","ae":false,"power":4,"cooldown":19000},
-  "LASER_HEAVY_1": {"kind":"weapon","label":"Тяжёлый лазер Мод I","ae":false,"power":1,"cooldown":9000},
-  "LASER_HEAVY_2": {"kind":"weapon","label":"Тяжёлый лазер Мод II","ae":false,"power":3,"cooldown":13000},
-  "LASER_HEAVY_1_SP": {"kind":"weapon","label":"Тяж. проникающий лазер Мод I","ae":false,"power":2,"cooldown":10000},
-  "MISSILES_1": {"kind":"weapon","label":"Ракеты Лето","ae":false,"power":1,"cooldown":9000},
-  "MISSILES_2_PLAYER": {"kind":"weapon","label":"Ракеты Артемида","ae":false,"power":1,"cooldown":11000},
-  "MISSILES_3": {"kind":"weapon","label":"Ракеты Гермес","ae":false,"power":3,"cooldown":14000},
-  "MISSILES_BURST": {"kind":"weapon","label":"Ракеты Пегас","ae":false,"power":3,"cooldown":20000},
-  "MISSILES_BREACH": {"kind":"weapon","label":"Бронебойные ракеты","ae":false,"power":3,"cooldown":22000},
-  "BEAM_1": {"kind":"weapon","label":"Мини-луч","ae":false,"power":1,"cooldown":12000},
-  "BEAM_LONG": {"kind":"weapon","label":"Луч-копьё","ae":false,"power":2,"cooldown":16000},
-  "BEAM_2": {"kind":"weapon","label":"Луч Алебарда","ae":false,"power":3,"cooldown":17000},
-  "BEAM_3": {"kind":"weapon","label":"Луч Глефа","ae":false,"power":4,"cooldown":25000},
-  "BEAM_FIRE": {"kind":"weapon","label":"Огненный луч","ae":false,"power":2,"cooldown":20000},
-  "BEAM_BIO": {"kind":"weapon","label":"Анти-био луч","ae":false,"power":2,"cooldown":16000},
-  "LASER_HULL_1": {"kind":"weapon","label":"Корпусный лазер Мод I","ae":false,"power":2,"cooldown":14000},
-  "LASER_HULL_2": {"kind":"weapon","label":"Корпусный лазер Мод II","ae":false,"power":3,"cooldown":15000},
-  "BEAM_HULL": {"kind":"weapon","label":"Корпусный луч","ae":false,"power":2,"cooldown":14000},
-  "MISSILES_HULL": {"kind":"weapon","label":"Корпусная ракета","ae":false,"power":2,"cooldown":17000},
-  "ION_1": {"kind":"weapon","label":"Ионный бластер Мод I","ae":false,"power":1,"cooldown":8000},
-  "ION_2": {"kind":"weapon","label":"Тяжёлое Ионное орудие","ae":false,"power":2,"cooldown":13000},
-  "ION_4": {"kind":"weapon","label":"Ионный бластер Мод II","ae":false,"power":3,"cooldown":4000},
-  "BOMB_1": {"kind":"weapon","label":"Малая бомба","ae":false,"power":1,"cooldown":13000},
-  "BOMB_BREACH_1": {"kind":"weapon","label":"Бронебойная бомба Мод I","ae":false,"power":1,"cooldown":9000},
-  "BOMB_BREACH_2": {"kind":"weapon","label":"Бронебойная бомба Мод II","ae":false,"power":2,"cooldown":17000},
-  "BOMB_FIRE": {"kind":"weapon","label":"Огненная бомба","ae":false,"power":2,"cooldown":15000},
-  "BOMB_ION": {"kind":"weapon","label":"Ионная бомба","ae":false,"power":1,"cooldown":22000},
-  "BOMB_HEAL": {"kind":"weapon","label":"Лечащий импульс","ae":false,"power":1,"cooldown":18000},
-  "BOMB_LOCK": {"kind":"weapon","label":"Запирающая бомба кристалинов","ae":false,"power":1,"cooldown":15000},
-  "CRYSTAL_BURST_1": {"kind":"weapon","label":"Кристалл импульсный Мод I","ae":false,"power":2,"cooldown":15000},
-  "CRYSTAL_BURST_2": {"kind":"weapon","label":"Кристалл импульсный Мод II","ae":false,"power":3,"cooldown":17000},
-  "CRYSTAL_HEAVY_1": {"kind":"weapon","label":"Тяжёлый Мод I кристалинов","ae":false,"power":1,"cooldown":13000},
-  "CRYSTAL_HEAVY_2": {"kind":"weapon","label":"Тяжёлый Мод II кристалинов","ae":false,"power":3,"cooldown":19000},
-  "COMBAT_1": {"kind":"drone","label":"Боевой дрон Мод I","ae":false,"power":2,"cooldown":1000000},
-  "COMBAT_BEAM": {"kind":"drone","label":"Атакующий лучевой дрон Мод I","ae":false,"power":2,"cooldown":1000000},
-  "COMBAT_2": {"kind":"drone","label":"Боевой дрон Мод II","ae":false,"power":4,"cooldown":1000000},
-  "SHIP_REPAIR": {"kind":"drone","label":"Ремонтник корпуса","ae":false,"power":2,"cooldown":1000000},
-  "DEFENSE_1": {"kind":"drone","label":"Защитный дрон Мод I","ae":false,"power":2,"cooldown":1000000},
-  "DEFENSE_2": {"kind":"drone","label":"Защитный дрон Мод II","ae":false,"power":3,"cooldown":880000},
-  "REPAIR": {"kind":"drone","label":"Ремонтник систем","ae":false,"power":1},
-  "BATTLE": {"kind":"drone","label":"Противопехотный дрон","ae":false,"power":2},
-  "BOARDER": {"kind":"drone","label":"Абордажный дрон","ae":false,"power":3},
-  "ROCK_ARMOR": {"kind":"augment","label":"Обшивка корпуса роков","ae":false},
-  "CRYSTAL_SHARDS": {"kind":"augment","label":"Месть кристалинов","ae":false},
-  "ENERGY_SHIELD": {"kind":"augment","label":"Щит золтанцев","ae":false},
-  "NANO_MEDBAY": {"kind":"augment","label":"Нано мед-боты инжи","ae":false},
-  "SLUG_GEL": {"kind":"augment","label":"Ремонтный гель слизней","ae":false},
-  "CREW_STIMS": {"kind":"augment","label":"Феромоны богомолов","ae":false},
-  "DRONE_SPEED": {"kind":"augment","label":"Усил. реактор дронов","ae":false},
-  "SYSTEM_CASING": {"kind":"augment","label":"Титановое покрытие","ae":false},
-  "ION_ARMOR": {"kind":"augment","label":"Инверсное ионное поле","ae":false},
-  "CLOAK_FIRE": {"kind":"augment","label":"Скрытые орудия","ae":false},
-  "REPAIR_ARM": {"kind":"augment","label":"Кран для ремонта","ae":false},
-  "SCRAP_COLLECTOR": {"kind":"augment","label":"Кран для сбора лома","ae":false},
-  "ADV_SCANNERS": {"kind":"augment","label":"Сканеры широкого охвата","ae":false},
-  "AUTO_COOLDOWN": {"kind":"augment","label":"Авто-перезарядчик","ae":false},
-  "SHIELD_RECHARGE": {"kind":"augment","label":"Ускоритель зарядки щита","ae":false},
-  "WEAPON_PREIGNITE": {"kind":"augment","label":"Предзажигатель орудий","ae":false},
-  "FTL_BOOSTER": {"kind":"augment","label":"Ускор. перезарядки FTL","ae":false},
-  "FTL_JUMPER": {"kind":"augment","label":"Улучш. FTL-навигация","ae":false},
-  "DRONE_RECOVERY": {"kind":"augment","label":"Механизм сбора дронов","ae":false},
-  "FTL_JAMMER": {"kind":"augment","label":"Глушитель FTL","ae":false},
-  "STASIS_POD": {"kind":"augment","label":"Сломанная стазис-капсула","ae":false},
-  "BOMB_HEAL_SYSTEM": {"kind":"weapon","label":"Ремонтная бомба","ae":true,"power":1,"cooldown":14000},
-  "SHOTGUN_PLAYER": {"kind":"weapon","label":"Улучшенная пушка Флак","ae":true,"power":1,"cooldown":8000},
-  "SHOTGUN": {"kind":"weapon","label":"Осколочная пушка Флак Мод I","ae":true,"power":2,"cooldown":10000},
-  "SHOTGUN_2": {"kind":"weapon","label":"Осколочная пушка Флак Мод II","ae":true,"power":3,"cooldown":21000},
-  "MISSILE_CHARGEGUN": {"kind":"weapon","label":"Ракетница Рой","ae":true,"power":2,"cooldown":7000},
-  "LASER_CHAINGUN": {"kind":"weapon","label":"Цепной лазер","ae":true,"power":2,"cooldown":16000},
-  "LASER_CHAINGUN_2": {"kind":"weapon","label":"Цепной вулкан","ae":true,"power":4,"cooldown":11100},
-  "ION_CHAINGUN": {"kind":"weapon","label":"Цепной Ион","ae":true,"power":3,"cooldown":14000},
-  "LASER_CHARGEGUN_PLAYER": {"kind":"weapon","label":"Улучшенный зарядный лазер","ae":true,"power":1,"cooldown":5500},
-  "LASER_CHARGEGUN": {"kind":"weapon","label":"Зарядный лазер Мод I","ae":true,"power":2,"cooldown":6000},
-  "LASER_CHARGEGUN_2": {"kind":"weapon","label":"Зарядный лазер Мод II","ae":true,"power":3,"cooldown":5000},
-  "ION_CHARGEGUN": {"kind":"weapon","label":"Ионная батарея","ae":true,"power":2,"cooldown":6000},
-  "ION_STUN": {"kind":"weapon","label":"Оглушающий Ион","ae":true,"power":1,"cooldown":10000},
-  "BOMB_STUN": {"kind":"weapon","label":"Оглушающая бомба","ae":true,"power":1,"cooldown":17000},
-  "BOARDER_ION": {"kind":"drone","label":"Ионный абордажник","ae":true,"power":3},
-  "ANTI_DRONE": {"kind":"drone","label":"Анти-боевой дрон","ae":true,"power":1,"cooldown":7000000},
-  "COMBAT_BEAM_2": {"kind":"drone","label":"Атакующий лучевой дрон Мод II","ae":true,"power":3,"cooldown":1000000},
-  "COMBAT_FIRE": {"kind":"drone","label":"Огненный дрон","ae":true,"power":3,"cooldown":1000000},
-  "DRONE_SHIELD": {"kind":"drone","label":"Усилитель щита","ae":true,"power":3,"cooldown":15000000},
-  "DRONE_SHIELD_PLAYER": {"kind":"drone","label":"Усилитель щита","ae":true,"power":2,"cooldown":15000000},
-  "O2_MASKS": {"kind":"augment","label":"Кислородные маски","ae":true},
-  "EXPLOSIVE_REPLICATOR": {"kind":"augment","label":"Репликатор ракет","ae":true},
-  "FIRE_EXTINGUISHERS": {"kind":"augment","label":"Система пожаротушения","ae":true},
-  "FLEET_DISTRACTION": {"kind":"augment","label":"Отвлекающий буй","ae":true},
-  "TELEPORT_HEAL": {"kind":"augment","label":"Исцеляющий телепорт","ae":true},
-  "BATTERY_BOOSTER": {"kind":"augment","label":"Зарядное устройство","ae":true},
-  "DEFENSE_SCRAMBLER": {"kind":"augment","label":"Генератор помех","ae":true},
-  "BACKUP_DNA": {"kind":"augment","label":"Резервный банк ДНК","ae":true},
-  "HACKING_STUN": {"kind":"augment","label":"Парализующий взлом","ae":true},
-  "LIFE_SCANNER": {"kind":"augment","label":"Сканер жизненных форм","ae":true},
-  "ZOLTAN_BYPASS": {"kind":"augment","label":"Обход суперщита","ae":true}
+  "LASER_BURST_1": {"kind":"weapon","label":"Basic Laser","ae":false,"power":1,"cooldown":10000},
+  "LASER_BURST_2": {"kind":"weapon","label":"Dual Lasers","ae":false,"power":1,"cooldown":10000},
+  "LASER_BURST_2_A": {"kind":"weapon","label":"Burst Laser Mark I","ae":false,"power":2,"cooldown":11000},
+  "LASER_BURST_3": {"kind":"weapon","label":"Burst Laser Mark II","ae":false,"power":2,"cooldown":12000},
+  "LASER_BURST_5": {"kind":"weapon","label":"Burst Laser Mark III","ae":false,"power":4,"cooldown":19000},
+  "LASER_HEAVY_1": {"kind":"weapon","label":"Heavy Laser Mark I","ae":false,"power":1,"cooldown":9000},
+  "LASER_HEAVY_2": {"kind":"weapon","label":"Heavy Laser Mark II","ae":false,"power":3,"cooldown":13000},
+  "LASER_HEAVY_1_SP": {"kind":"weapon","label":"Heavy Pierce Laser Mark I","ae":false,"power":2,"cooldown":10000},
+  "MISSILES_1": {"kind":"weapon","label":"Leto Missiles","ae":false,"power":1,"cooldown":9000},
+  "MISSILES_2_PLAYER": {"kind":"weapon","label":"Artemis Missiles","ae":false,"power":1,"cooldown":11000},
+  "MISSILES_3": {"kind":"weapon","label":"Hermes Missiles","ae":false,"power":3,"cooldown":14000},
+  "MISSILES_BURST": {"kind":"weapon","label":"Pegasus Missiles","ae":false,"power":3,"cooldown":20000},
+  "MISSILES_BREACH": {"kind":"weapon","label":"Breach Missiles","ae":false,"power":3,"cooldown":22000},
+  "BEAM_1": {"kind":"weapon","label":"Mini Beam","ae":false,"power":1,"cooldown":12000},
+  "BEAM_LONG": {"kind":"weapon","label":"Pike Beam","ae":false,"power":2,"cooldown":16000},
+  "BEAM_2": {"kind":"weapon","label":"Halberd Beam","ae":false,"power":3,"cooldown":17000},
+  "BEAM_3": {"kind":"weapon","label":"Glaive Beam","ae":false,"power":4,"cooldown":25000},
+  "BEAM_FIRE": {"kind":"weapon","label":"Fire Beam","ae":false,"power":2,"cooldown":20000},
+  "BEAM_BIO": {"kind":"weapon","label":"Anti-Bio Beam","ae":false,"power":2,"cooldown":16000},
+  "LASER_HULL_1": {"kind":"weapon","label":"Hull Smasher Laser Mark I","ae":false,"power":2,"cooldown":14000},
+  "LASER_HULL_2": {"kind":"weapon","label":"Hull Smasher Laser Mark II","ae":false,"power":3,"cooldown":15000},
+  "BEAM_HULL": {"kind":"weapon","label":"Hull Beam","ae":false,"power":2,"cooldown":14000},
+  "MISSILES_HULL": {"kind":"weapon","label":"Hull Missile","ae":false,"power":2,"cooldown":17000},
+  "ION_1": {"kind":"weapon","label":"Ion Blast","ae":false,"power":1,"cooldown":8000},
+  "ION_2": {"kind":"weapon","label":"Heavy Ion","ae":false,"power":2,"cooldown":13000},
+  "ION_4": {"kind":"weapon","label":"Ion Blast Mark II","ae":false,"power":3,"cooldown":4000},
+  "BOMB_1": {"kind":"weapon","label":"Small Bomb","ae":false,"power":1,"cooldown":13000},
+  "BOMB_BREACH_1": {"kind":"weapon","label":"Breach Bomb Mark I","ae":false,"power":1,"cooldown":9000},
+  "BOMB_BREACH_2": {"kind":"weapon","label":"Breach Bomb Mark II","ae":false,"power":2,"cooldown":17000},
+  "BOMB_FIRE": {"kind":"weapon","label":"Fire Bomb","ae":false,"power":2,"cooldown":15000},
+  "BOMB_ION": {"kind":"weapon","label":"Ion Bomb","ae":false,"power":1,"cooldown":22000},
+  "BOMB_HEAL": {"kind":"weapon","label":"Healing Burst","ae":false,"power":1,"cooldown":18000},
+  "BOMB_LOCK": {"kind":"weapon","label":"Crystal Lockdown Bomb","ae":false,"power":1,"cooldown":15000},
+  "CRYSTAL_BURST_1": {"kind":"weapon","label":"Crystal Burst Mark I","ae":false,"power":2,"cooldown":15000},
+  "CRYSTAL_BURST_2": {"kind":"weapon","label":"Crystal Burst Mark II","ae":false,"power":3,"cooldown":17000},
+  "CRYSTAL_HEAVY_1": {"kind":"weapon","label":"Heavy Crystal Mark I","ae":false,"power":1,"cooldown":13000},
+  "CRYSTAL_HEAVY_2": {"kind":"weapon","label":"Heavy Crystal Mark II","ae":false,"power":3,"cooldown":19000},
+  "COMBAT_1": {"kind":"drone","label":"Combat Drone Mark I","ae":false,"power":2,"cooldown":1000000},
+  "COMBAT_BEAM": {"kind":"drone","label":"Beam Drone Mark I","ae":false,"power":2,"cooldown":1000000},
+  "COMBAT_2": {"kind":"drone","label":"Combat Drone Mark II","ae":false,"power":4,"cooldown":1000000},
+  "SHIP_REPAIR": {"kind":"drone","label":"Hull Repair Drone","ae":false,"power":2,"cooldown":1000000},
+  "DEFENSE_1": {"kind":"drone","label":"Defense Drone Mark I","ae":false,"power":2,"cooldown":1000000},
+  "DEFENSE_2": {"kind":"drone","label":"Defense Drone Mark II","ae":false,"power":3,"cooldown":880000},
+  "REPAIR": {"kind":"drone","label":"System Repair Drone","ae":false,"power":1},
+  "BATTLE": {"kind":"drone","label":"Anti-Personnel Drone","ae":false,"power":2},
+  "BOARDER": {"kind":"drone","label":"Boarding Drone","ae":false,"power":3},
+  "ROCK_ARMOR": {"kind":"augment","label":"Rock Plating","ae":false},
+  "CRYSTAL_SHARDS": {"kind":"augment","label":"Crystal Vengeance","ae":false},
+  "ENERGY_SHIELD": {"kind":"augment","label":"Zoltan Shield","ae":false},
+  "NANO_MEDBAY": {"kind":"augment","label":"Engi Med-bot Dispersal","ae":false},
+  "SLUG_GEL": {"kind":"augment","label":"Slug Repair Gel","ae":false},
+  "CREW_STIMS": {"kind":"augment","label":"Mantis Pheromones","ae":false},
+  "DRONE_SPEED": {"kind":"augment","label":"Drone Reactor Booster","ae":false},
+  "SYSTEM_CASING": {"kind":"augment","label":"Titanium System Casing","ae":false},
+  "ION_ARMOR": {"kind":"augment","label":"Reverse Ion Field","ae":false},
+  "CLOAK_FIRE": {"kind":"augment","label":"Stealth Weapons","ae":false},
+  "REPAIR_ARM": {"kind":"augment","label":"Repair Arm","ae":false},
+  "SCRAP_COLLECTOR": {"kind":"augment","label":"Scrap Recovery Arm","ae":false},
+  "ADV_SCANNERS": {"kind":"augment","label":"Long-Ranged Scanners","ae":false},
+  "AUTO_COOLDOWN": {"kind":"augment","label":"Automated Re-loader","ae":false},
+  "SHIELD_RECHARGE": {"kind":"augment","label":"Shield Charge Booster","ae":false},
+  "WEAPON_PREIGNITE": {"kind":"augment","label":"Weapon Pre-Igniter","ae":false},
+  "FTL_BOOSTER": {"kind":"augment","label":"FTL Recharge Booster","ae":false},
+  "FTL_JUMPER": {"kind":"augment","label":"Advanced FTL Navigation","ae":false},
+  "DRONE_RECOVERY": {"kind":"augment","label":"Drone Recovery Arm","ae":false},
+  "FTL_JAMMER": {"kind":"augment","label":"FTL Jammer","ae":false},
+  "STASIS_POD": {"kind":"augment","label":"Damaged Stasis Pod","ae":false},
+  "BOMB_HEAL_SYSTEM": {"kind":"weapon","label":"Repair Burst","ae":true,"power":1,"cooldown":14000},
+  "SHOTGUN_PLAYER": {"kind":"weapon","label":"Advanced Flak","ae":true,"power":1,"cooldown":8000},
+  "SHOTGUN": {"kind":"weapon","label":"Flak Gun Mark I","ae":true,"power":2,"cooldown":10000},
+  "SHOTGUN_2": {"kind":"weapon","label":"Flak Gun Mark II","ae":true,"power":3,"cooldown":21000},
+  "MISSILE_CHARGEGUN": {"kind":"weapon","label":"Swarm Missiles","ae":true,"power":2,"cooldown":7000},
+  "LASER_CHAINGUN": {"kind":"weapon","label":"Chain Burst Laser","ae":true,"power":2,"cooldown":16000},
+  "LASER_CHAINGUN_2": {"kind":"weapon","label":"Chain Vulcan","ae":true,"power":4,"cooldown":11100},
+  "ION_CHAINGUN": {"kind":"weapon","label":"Chain Ion","ae":true,"power":3,"cooldown":14000},
+  "LASER_CHARGEGUN_PLAYER": {"kind":"weapon","label":"Charge Laser+","ae":true,"power":1,"cooldown":5500},
+  "LASER_CHARGEGUN": {"kind":"weapon","label":"Charge Laser Mark I","ae":true,"power":2,"cooldown":6000},
+  "LASER_CHARGEGUN_2": {"kind":"weapon","label":"Charge Laser Mark II","ae":true,"power":3,"cooldown":5000},
+  "ION_CHARGEGUN": {"kind":"weapon","label":"Charge Ion","ae":true,"power":2,"cooldown":6000},
+  "ION_STUN": {"kind":"weapon","label":"Ion Stunner","ae":true,"power":1,"cooldown":10000},
+  "BOMB_STUN": {"kind":"weapon","label":"Stun Bomb","ae":true,"power":1,"cooldown":17000},
+  "BOARDER_ION": {"kind":"drone","label":"Ion Intruder","ae":true,"power":3},
+  "ANTI_DRONE": {"kind":"drone","label":"Anti-Combat Drone","ae":true,"power":1,"cooldown":7000000},
+  "COMBAT_BEAM_2": {"kind":"drone","label":"Beam Drone Mark II","ae":true,"power":3,"cooldown":1000000},
+  "COMBAT_FIRE": {"kind":"drone","label":"Fire Drone","ae":true,"power":3,"cooldown":1000000},
+  "DRONE_SHIELD": {"kind":"drone","label":"Shield Overcharger (3 power)","ae":true,"power":3,"cooldown":15000000},
+  "DRONE_SHIELD_PLAYER": {"kind":"drone","label":"Shield Overcharger (2 power)","ae":true,"power":2,"cooldown":15000000},
+  "O2_MASKS": {"kind":"augment","label":"Emergency Respirators","ae":true},
+  "EXPLOSIVE_REPLICATOR": {"kind":"augment","label":"Explosive Replicator","ae":true},
+  "FIRE_EXTINGUISHERS": {"kind":"augment","label":"Fire Suppression","ae":true},
+  "FLEET_DISTRACTION": {"kind":"augment","label":"Distraction Buoys","ae":true},
+  "TELEPORT_HEAL": {"kind":"augment","label":"Reconstructive Teleport","ae":true},
+  "BATTERY_BOOSTER": {"kind":"augment","label":"Battery Charger","ae":true},
+  "DEFENSE_SCRAMBLER": {"kind":"augment","label":"Defense Scrambler","ae":true},
+  "BACKUP_DNA": {"kind":"augment","label":"Backup DNA Bank","ae":true},
+  "HACKING_STUN": {"kind":"augment","label":"Hacking Stun","ae":true},
+  "LIFE_SCANNER": {"kind":"augment","label":"Lifeform Scanner","ae":true},
+  "ZOLTAN_BYPASS": {"kind":"augment","label":"Zoltan Shield Bypass","ae":true}
 };
 const SYSTEM_MAX = {
   "oxygen": 3,
@@ -1000,15 +1000,15 @@ function runCodec(save, model, originalStrings = new Map()) {
 
 </script><script>
 "use strict";
-const SYSTEM_NAMES = {shields:"Щиты",engines:"Двигатели",oxygen:"Кислород",weapons:"Оружие",droneControl:"Управление дронами",medbay:"Медотсек",piloting:"Рубка",sensors:"Сенсоры",doors:"Двери",teleporter:"Телепорт",cloaking:"Маскировка",artillery:"Артиллерия",battery:"Резервная батарея",clonebay:"Клон-отсек",mindControl:"Контроль разума",hacking:"Взлом"};
-const SPECIES = {human:"Человек",engi:"Инжи",mantis:"Богомол",rock:"Рок",energy:"Золтанец",slug:"Слизень",crystal:"Кристалин",anaerobic:"Ланиус"};
-const SKILL_NAMES = {piloting:"Пилотирование",engines:"Двигатели",shields:"Щиты",weapons:"Оружие",repair:"Ремонт",combat:"Ближний бой"};
+const SYSTEM_NAMES = {shields:"Shields",engines:"Engines",oxygen:"Oxygen",weapons:"Weapons",droneControl:"Drone Control",medbay:"Medbay",piloting:"Piloting",sensors:"Sensors",doors:"Doors",teleporter:"Teleporter",cloaking:"Cloaking",artillery:"Artillery",battery:"Backup Battery",clonebay:"Clone Bay",mindControl:"Mind Control",hacking:"Hacking"};
+const SPECIES = {human:"Human",engi:"Engi",mantis:"Mantis",rock:"Rockman",energy:"Zoltan",slug:"Slug",crystal:"Crystal",anaerobic:"Lanius"};
+const SKILL_NAMES = {piloting:"Piloting",engines:"Engines",shields:"Shields",weapons:"Weapons",repair:"Repair",combat:"Combat"};
 const PASSIVE = new Set(["piloting","sensors","doors","battery"]);
-const FAMILIES = {HARD:"Кестрел",CIRCLE:"Инжи",FED:"Федерация",JELLY:"Слизни",STEALTH:"Стелс",ENERGY:"Золтанцы",ROCK:"Роки",MANTIS:"Богомолы",CRYSTAL:"Кристалины",ANAEROBIC:"Ланиусы"};
+const FAMILIES = {HARD:"Kestrel",CIRCLE:"Engi",FED:"Federation",JELLY:"Slug",STEALTH:"Stealth",ENERGY:"Zoltan",ROCK:"Rock",MANTIS:"Mantis",CRYSTAL:"Crystal",ANAEROBIC:"Lanius"};
 const DEFAULT_STATIONS = {piloting:[0,1],doors:[0,2],sensors:[1,2],shields:[0,3],engines:[2,0],weapons:[1,2]};
 const SHIP_NAMES = Object.values(SHIPS).map(s=>s.name);
 function shipLabel(id) {
-  if (!SHIPS[id]) return id==="PLAYER_SHIP_EASY" ? "Кестрел A" : "Текущий корабль";
+  if (!SHIPS[id]) return id==="PLAYER_SHIP_EASY" ? "Kestrel A" : "Current ship";
   const [, ,family,variant]=id.split("_");
   return FAMILIES[family]+" "+(["A","B","C"][Number(variant || 1)-1])+" · "+SHIPS[id].name;
 }
@@ -1086,7 +1086,7 @@ function berths(s) {
     !["medbay","clonebay"].some(k=>s.systems[k]?.capacity && spec.systems[k]?.[0]===i && (spec.stations[k]?.[0]??1)===j));
 }
 function refit(m,id) {
-  if(!SHIPS[id] || !peaceful(m)) throw Error("Для смены корабля сохранитесь у свободного маяка.");
+  if(!SHIPS[id] || !peaceful(m)) throw Error("Save at a clear beacon to change ships.");
   const s=m.playerShip, spec=SHIPS[id], layout=LAYOUTS[id], ae=m.format>2;
   const crew=s.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
   Object.assign(s,{blueprint:id,graphics:spec.gfx,name:spec.name,hull:spec.hull,reactor:spec.reactor,crew,weapons:[],drones:[],
@@ -1139,7 +1139,7 @@ function skillStep(version,race,key) {
 }
 function hireCrew(m,species) {
   const s=m.playerShip, place=berths(s).find(([i,j])=>!s.crew.some(c=>c.roomId===i && c.roomSquare===j));
-  if(!place || !peaceful(m)) throw Error("Найм доступен у свободного маяка, если на корабле есть место.");
+  if(!place || !peaceful(m)) throw Error("Hire crew at a clear beacon when there is room aboard.");
   const c={name:"Alex",species,health:HEALTH[species],enemyBoardingDrone:false,playerControlled:true,
     skills:Object.fromEntries(Object.keys(SKILL_NAMES).map(k=>[k,0])),male:true,repairs:0,combatKills:0,pilotedEvasions:0,jumpsSurvived:0,skillMasteriesEarned:0};
   if(m.format>2) Object.assign(c,{cloneReady:0,deathOrder:-1,mindControlled:false,stunTicks:0,healthBoost:0,
@@ -1194,7 +1194,7 @@ function saveBytes() {
 }
 function showEditState() {
   const dirty=!equalBytes(currentBytes,downloadedBytes);
-  const message=dirty?"Есть правки для скачивания":hasDownloaded?"Копия скачана":"Файл открыт";
+  const message=dirty?"Unsaved changes":hasDownloaded?"Copy downloaded":"Save loaded";
   node("edit-state").textContent=message;
   node("mobile-state").textContent=message;
   node("edit-state").classList.toggle("changed",dirty);
@@ -1269,19 +1269,19 @@ function scrapField(parent,ship) {
   const currentBand=Math.floor(ship.scrap/100);
   if(currentBand>99) bands.push([currentBand,(currentBand*100)+"–"+(currentBand*100+99)]);
   function amounts(band) {
-    amount.replaceChildren();quantity(amount,"Лом",ship,"scrap",band*100,band*100+99);
+    amount.replaceChildren();quantity(amount,"Scrap",ship,"scrap",band*100,band*100+99);
   }
-  choice(wrap,"Диапазон лома",currentBand,bands,v=>{
+  choice(wrap,"Scrap range",currentBand,bands,v=>{
     const band=Number(v);ship.scrap=band*100+(ship.scrap%100);amounts(band);
   });
   wrap.append(amount);amounts(currentBand);
 }
 function itemOptions(kind,current,list=[]) {
-  const options=[["","Пусто"]];
+  const options=[["","Empty"]];
   const rows=Object.entries(ITEMS).filter(([id,x])=>x.kind===kind && (!x.ae || session.save.dlc) &&
     (kind!=="augment" || x.stackable || id===current || !list.some(item=>item.blueprint===id)));
-  rows.sort((a,b)=>a[1].label.localeCompare(b[1].label,"ru")).forEach(([id,x])=>options.push([id,x.label]));
-  if(current && !rows.some(([id])=>id===current)) options.push([current,ITEMS[current]?.label || "Текущий предмет"]);
+  rows.sort((a,b)=>a[1].label.localeCompare(b[1].label,"en")).forEach(([id,x])=>options.push([id,x.label]));
+  if(current && !rows.some(([id])=>id===current)) options.push([current,ITEMS[current]?.label || "Current item"]);
   return options;
 }
 function replaceItem(list,index,id) {
@@ -1296,21 +1296,21 @@ function renderRoster(m) {
     const row=make("details"),head=make("summary"),grid=make("div");
     row.className="crew-row";grid.className="grid";row.append(head,grid);root.append(row);
     function contents() {
-      grid.replaceChildren();head.textContent=c.name+" · "+(SPECIES[c.species] || "Член экипажа");
-      const hp=make("span",c.health+" ОЗ");hp.className="crew-health";head.append(hp);
-      choice(grid,"Имя",c.name,pairs(names),v=>{c.name=v;contents();});
-      choice(grid,"Раса",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
-      choice(grid,"Здоровье",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);hp.textContent=v+" ОЗ";});
+      grid.replaceChildren();head.textContent=c.name+" · "+(SPECIES[c.species] || "Crew member");
+      const hp=make("span",c.health+" HP");hp.className="crew-health";head.append(hp);
+      choice(grid,"Name",c.name,pairs(names),v=>{c.name=v;contents();});
+      choice(grid,"Species",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
+      choice(grid,"Health",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);hp.textContent=v+" HP";});
       for(const [k,label] of Object.entries(SKILL_NAMES)) {
         const step=skillStep(m.format,c.species,k),level=Math.min(2,Math.floor(c.skills[k]/step));
-        choice(grid,label,level,[[0,"Новичок"],[1,"Специалист"],[2,"Эксперт"]],v=>{c.skills[k]=Number(v)*step;});
+        choice(grid,label,level,[[0,"Untrained"],[1,"Trained"],[2,"Expert"]],v=>{c.skills[k]=Number(v)*step;});
       }
     }
     contents();
   }
   if(playable.length<8 && SHIPS[ship.blueprint] && peaceful(m)) {
     const grid=make("div");grid.className="grid recruit";root.append(grid);
-    choice(grid,"Нанять члена экипажа","",[["","Выберите расу"],...raceOptions],id=>{if(id){hireCrew(m,id);render();}});
+    choice(grid,"Hire crew","",[["","Choose a species"],...raceOptions],id=>{if(id){hireCrew(m,id);render();}});
   }
 }
 function render() {
@@ -1320,20 +1320,20 @@ function render() {
   for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo","systems"]) node(id).replaceChildren();
   const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae).map(id=>[id,shipLabel(id)]);
   if(!SHIPS[s.blueprint]) ships.unshift([s.blueprint,shipLabel(s.blueprint)]);
-  choice(node("ship-fields"),"Модель корабля",s.blueprint,ships,id=>{
+  choice(node("ship-fields"),"Ship model",s.blueprint,ships,id=>{
     const next=structuredClone(m);refit(next,id);
     runCodec(session.save,next,session.strings);session.model=next;render();
   },!idle);
-  choice(node("ship-fields"),"Название корабля",s.name,pairs([...new Set([session.save.name.value,...SHIP_NAMES])]),v=>{
+  choice(node("ship-fields"),"Ship name",s.name,pairs([...new Set([session.save.name.value,...SHIP_NAMES])]),v=>{
     s.name=v;m.run.shipName=v;node("plan-label").textContent=v;node("filename").textContent=v;
   });
-  choice(node("ship-fields"),"Сложность",m.run.difficulty,[[0,"Легко"],[1,"Нормально"],...(m.format>2?[[2,"Сложно"]]:[])],v=>m.run.difficulty=Number(v));
-  node("refit-note").textContent=idle?"Смена модели устанавливает штатные системы и снаряжение. Экипаж, груз и запасы переходят на новый корабль.":"Сменить модель и установленное снаряжение можно у свободного маяка.";
+  choice(node("ship-fields"),"Difficulty",m.run.difficulty,[[0,"Easy"],[1,"Normal"],...(m.format>2?[[2,"Hard"]]:[])],v=>m.run.difficulty=Number(v));
+  node("refit-note").textContent=idle?"Changing ships replaces installed systems and equipment with the new ship’s starting loadout. Your crew, cargo, and supplies carry over.":"You can change ships and equipped items at a clear beacon.";
   const stats=node("stats");
-  quantity(stats,"Корпус",s,"hull",1,spec?.hull||30);
+  quantity(stats,"Hull",s,"hull",1,spec?.hull||30);
   const used=Object.entries(s.systems).reduce((n,[k,sys])=>n+(PASSIVE.has(k)?0:sys.power||0),0);
-  quantity(stats,"Реактор",s,"reactor",Math.max(1,used),25);
-  for(const [key,label] of [["fuel","Топливо"],["missiles","Ракеты"],["droneParts","Детали дронов"]]) quantity(stats,label,s,key,0,100);
+  quantity(stats,"Reactor",s,"reactor",Math.max(1,used),25);
+  for(const [key,label] of [["fuel","Fuel"],["missiles","Missiles"],["droneParts","Drone parts"]]) quantity(stats,label,s,key,0,100);
   scrapField(stats,s);
   for(const [k,sys] of Object.entries(s.systems)) if(sys.capacity) {
     const min=Math.max(1,(PASSIVE.has(k)?0:sys.power||0)+(sys.batteryPower||0)+(sys.damagedBars||0));
@@ -1344,9 +1344,9 @@ function render() {
     });
   }
   for(const [kind,container,count,system,label] of [
-    ["weapons","mounts",layout.slots,"weapons","Оружие"],["drones","drones",spec?.droneSlots||2,"droneControl","Дрон"]]) {
+    ["weapons","mounts",layout.slots,"weapons","Weapon"],["drones","drones",spec?.droneSlots||2,"droneControl","Drone"]]) {
     const list=s[kind],type=kind==="weapons"?"weapon":"drone";
-    if(!s.systems[system].capacity) {node(container).append(make("p","Система не установлена."));continue;}
+    if(!s.systems[system].capacity) {node(container).append(make("p","System not installed."));continue;}
     for(let i=0;i<Math.max(count,list.length);i++) {
       const id=list[i]?.blueprint || "";
       choice(node(container),label+" "+(i+1),id,itemOptions(type,id),v=>{equip(m,kind,i,v);render();},!idle);
@@ -1354,7 +1354,7 @@ function render() {
   }
   for(let i=0;i<Math.max(3,s.augments.length);i++) {
     const id=s.augments[i]?.blueprint || "";
-    choice(node("augments"),"Модуль "+(i+1),id,itemOptions("augment",id,s.augments),v=>{const before=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
+    choice(node("augments"),"Augment "+(i+1),id,itemOptions("augment",id,s.augments),v=>{const before=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
       replaceItem(s.augments,i,v);
       const after=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
       if(s.shieldState && before!==after) {
@@ -1363,43 +1363,43 @@ function render() {
       render();});
   }
   for(let i=0;i<Math.max(4,m.cargo.length);i++) {
-    const id=m.cargo[i]?.blueprint || "", options=[["","Пусто"]];
-    for(const [k,label] of [["weapon","Оружие"],["drone","Дрон"]]) {
+    const id=m.cargo[i]?.blueprint || "", options=[["","Empty"]];
+    for(const [k,label] of [["weapon","Weapons"],["drone","Drone"]]) {
       for(const [key,title] of itemOptions(k,"").slice(1)) options.push([key,title,label]);
     }
-    if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Текущий груз"]);
-    choice(node("cargo"),"Груз "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
+    if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Current cargo item"]);
+    choice(node("cargo"),"Cargo "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
   }
   renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;node("filename").textContent=s.name;
 }
 function renderBasic() {
   const save=session.save, edits=session.edits;
   for (const id of ["ship-fields","stats","systems","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
-  node("refit-note").textContent="Для этой планировки доступны параметры, которые удалось прочитать.";
-  node("systems").append(make("p","Для этой планировки список недоступен."));
-  choice(node("ship-fields"),"Название корабля",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
-  const labels=["Корпус","Топливо","Детали дронов","Ракеты","Лом"];
+  node("refit-note").textContent="Only recognized fields can be edited for this layout.";
+  node("systems").append(make("p","System levels are unavailable for this layout."));
+  choice(node("ship-fields"),"Ship name",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
+  const labels=["Hull","Fuel","Drone parts","Missiles","Scrap"];
   save.resources.forEach((f,i)=>choice(node("stats"),labels[i],f.value,pairs(range(i===0?1:0,[30,100,100,100,999][i])),v=>edits.fields.set(f,Number(v))));
-  choice(node("stats"),"Реактор",save.reactor.value,pairs(range(save.reactor.value,25)),v=>edits.fields.set(save.reactor,Number(v)));
+  choice(node("stats"),"Reactor",save.reactor.value,pairs(range(save.reactor.value,25)),v=>edits.fields.set(save.reactor,Number(v)));
   for(const c of save.crew.filter(c=>c.player && !c.drone)) {
     const row=make("details"),grid=make("div");row.className="crew-row";grid.className="grid";
     row.append(make("summary",c.name.value),grid);node("roster").append(row);
-    choice(grid,"Имя",c.name.value,pairs([c.name.value,...NAMES]),v=>edits.fields.set(c.name,v));
-    choice(grid,"Здоровье",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
+    choice(grid,"Name",c.name.value,pairs([c.name.value,...NAMES]),v=>edits.fields.set(c.name,v));
+    choice(grid,"Health",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
     Object.entries(SKILL_NAMES).forEach(([k,title],i)=>{
       const f=c.skills[i],step=skillStep(save.version,c.race,k);
-      choice(grid,title,Math.min(2,Math.floor(f.value/step)),[[0,"Новичок"],[1,"Специалист"],[2,"Эксперт"]],v=>edits.fields.set(f,Number(v)*step));
+      choice(grid,title,Math.min(2,Math.floor(f.value/step)),[[0,"Untrained"],[1,"Trained"],[2,"Expert"]],v=>edits.fields.set(f,Number(v)*step));
     });
   }
   if(save.weapons) {
     for(let i=0;i<LAYOUTS[save.id].slots;i++) {
       const id=save.weapons[i]?.id||"";
-      choice(node("mounts"),"Оружие "+(i+1),id,itemOptions("weapon",id),v=>edits.weapons[i]=v,!save.canEquip);
+      choice(node("mounts"),"Weapon "+(i+1),id,itemOptions("weapon",id),v=>edits.weapons[i]=v,!save.canEquip);
     }
   }
   if(save.cargo) for(let i=0;i<Math.max(4,save.cargo.length);i++) {
     const id=save.cargo[i]||"";
-    choice(node("cargo"),"Груз "+(i+1),id,itemOptions("weapon",id),v=>edits.cargo[i]=v);
+    choice(node("cargo"),"Cargo "+(i+1),id,itemOptions("weapon",id),v=>edits.cargo[i]=v);
   }
   drawPlan(LAYOUTS[save.id]);node("plan-label").textContent=save.name.value;
 }
@@ -1413,8 +1413,8 @@ function decodeSession(bytes,encoding) {
 function displaySession() {
   if(session.model) render();else renderBasic();
   node("filename").textContent=session.model?.playerShip.name || session.save.name.value;
-  node("filehint").textContent=loadedFileName+" · Сектор "+session.save.sector;
-  node("filename").setAttribute("aria-level","1");node("open-label").textContent="Сменить файл";
+  node("filehint").textContent=loadedFileName+" · Sector "+session.save.sector;
+  node("filename").setAttribute("aria-level","1");node("open-label").textContent="Change file";
   node("editor").hidden=false;node("toolbar").hidden=false;
   document.body.classList.add("loaded");showEditState();
 }
@@ -1426,16 +1426,16 @@ node("undo").onclick=()=>{
   displaySession();
   document.querySelectorAll(".crew-row").forEach((row,i)=>{row.open=Boolean(expanded[i]);});
   if(node("undo").disabled) document.querySelector('[role="tab"][aria-selected="true"]').focus({preventScroll:true});
-  node("feedback").className="";node("feedback").textContent="Последнее изменение отменено.";
+  node("feedback").className="";node("feedback").textContent="Last change undone.";
 };
 async function openFile(file) {
   if(!file)return;
   const serial=++loadId;
-  node("status").className="";node("status").textContent="Читаю сохранение…";
+  node("status").className="";node("status").textContent="Reading save…";
   try {
     const bytes=new Uint8Array(await file.arrayBuffer());if(serial!==loadId)return;
     const next=decodeSession(bytes);
-    if(session && !equalBytes(currentBytes,downloadedBytes) && !window.confirm("Открыть другой файл? Текущие правки ещё не скачаны.")) {
+    if(session && !equalBytes(currentBytes,downloadedBytes) && !window.confirm("Open another file and discard your unsaved changes?")) {
       node("status").textContent="";return;
     }
     session=next;loadedFileName=file.name;hasDownloaded=false;undoStack=[];currentBytes=bytes;downloadedBytes=bytes;
@@ -1443,7 +1443,7 @@ async function openFile(file) {
   } catch {
     if(serial!==loadId)return;
     node("status").className="error";
-    node("status").textContent="Не удалось прочитать файл. Выберите continue.sav из FTL или Advanced Edition."+(session?" Ваши правки сохранены в редакторе.":"");
+    node("status").textContent="Couldn’t read this file. Choose a continue.sav file from FTL or FTL: Advanced Edition."+(session?" Your edits are still open in the editor.":"");
   }
 }
 node("file").onchange=e=>{openFile(e.target.files[0]);e.target.value="";};
@@ -1458,8 +1458,8 @@ node("editor").onsubmit=e=>{
     if(session.model) runCodec(check);
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"})),a=make("a");
     a.href=url;a.download="continue.sav";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-    downloadedBytes=bytes;hasDownloaded=true;showEditState();node("feedback").className="";node("feedback").textContent="Файл continue.sav готов к скачиванию.";
-  }catch(error){node("feedback").className="error";node("feedback").textContent="Не удалось собрать сохранение. "+error.message;}
+    downloadedBytes=bytes;hasDownloaded=true;showEditState();node("feedback").className="";node("feedback").textContent="Your copy of continue.sav is ready to download.";
+  }catch(error){node("feedback").className="error";node("feedback").textContent="Couldn’t export the save. "+error.message;}
 };
 drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
 

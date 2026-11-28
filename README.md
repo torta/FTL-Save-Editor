@@ -1,13 +1,13 @@
 # FTL Full Save Editor
 
-Откройте `index.html` в браузере и выберите `continue.sav`. Редактор работает локально. Значения игровых параметров выбираются из списков. Кнопка «Скачать continue.sav» создаёт отдельную копию.
+Open `index.html` in a browser and choose your `continue.sav` file. The editor runs offline. Select values from the dropdowns and use **Download copy** to export your edited run.
 
-- **Корабль.** Выберите модель и название, сложность, прочность корпуса, запасы, мощность реактора и уровни установленных систем. Списки учитывают режим Advanced Edition.
-- **Экипаж.** Выберите имя, расу, здоровье и уровень каждого из шести навыков. У свободного маяка можно нанять члена экипажа, если есть место.
-- **Снаряжение.** Выберите оружие, дронов, модули улучшения и содержимое грузового отсека. Новое оружие и дроны устанавливаются без питания.
+- **Ship** — choose the ship model, name, difficulty, hull, supplies, reactor capacity, and installed system levels. The available choices reflect the save’s Advanced Edition setting.
+- **Crew** — choose names, species, health, and training levels for all six skills. You can hire crew at a clear beacon if there is room aboard.
+- **Equipment** — choose equipped weapons, drones, augmentations, and cargo. Newly equipped weapons and drones start unpowered.
 
-При смене модели у свободного маяка корабль получает штатную планировку, системы и снаряжение выбранной модели. Экипаж, запасы и груз переходят на новый корабль. Смена модели заменяет прежние установленные улучшения. Чтобы вернуться к исходному варианту, снова откройте исходный файл.
+Changing ship models at a clear beacon installs the new model’s layout, systems, and starting equipment. Your crew, supplies, and cargo carry over. Use **Undo** to reverse a change, or reopen the original file to start over.
 
-Поддерживаются форматы ванильной FTL 2, 7, 8, 9 и 11. Для нестандартных планировок набор доступных параметров зависит от того, какие части сохранения удалось прочитать. Перед заменой сохранения выйдите из игры и оставьте исходный файл как резервную копию.
+The editor supports vanilla FTL save formats 2, 7, 8, 9, and 11. For custom layouts, the available controls depend on which fields the editor can read. Quit FTL before replacing your save and keep a backup of the original.
 
-Проверки формата и смены кораблей запускаются командой `node --test`.
+Run the format and ship-refit checks with `node --test`.
