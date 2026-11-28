@@ -109,7 +109,12 @@ body.loaded .hangar figure{display:none}
 #stats .scrap{display:contents}
 .room-workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:12px}
 .room-map{min-width:0;align-content:center;padding:20px 12px;border:1px solid var(--line);border-radius:8px;background-color:#172123}
-.blueprint{display:grid;gap:2px;width:100%;max-width:590px}
+.ship-map-stage{position:relative;width:100%;max-width:650px}
+.room-hull,.blueprint{position:absolute}
+.room-hull{pointer-events:none}
+.room-hull img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.blueprint{display:grid}
+.blueprint .room{margin:1px}
 .room{display:grid;place-content:center;gap:1px;min-width:0;min-height:0;padding:0;border:1px solid #506a60;border-radius:3px;color:var(--text);background:#293b36;cursor:pointer;font:600 clamp(9px,1.2vw,12px)/1.05 var(--mono)}
 .room.empty{background:#212d30;color:var(--muted);border-color:#465957}
 .room.installable{border-style:dashed}
@@ -168,6 +173,11 @@ input:not([type=file]),select,.secondary{background-color:var(--control)}
 .room.empty{background:#202d34}
 .room[aria-pressed=true]{background:#43402f;color:var(--accent)}
 .room.damaged:not([aria-pressed=true]){border-color:#ed9478}
+.ship-map-stage.with-hull .room{background:#14242a91;border-color:#b8d0c89c}
+.ship-map-stage.with-hull .room.empty{background:#18262d70}
+.ship-map-stage.with-hull .room:hover{background:#294d4ac9}
+.ship-map-stage.with-hull .room[aria-pressed=true]{background:#554b2bc4;border-color:var(--accent)}
+.ship-map-stage.with-hull .room.damaged:not([aria-pressed=true]){border-color:#ed9478}
 .room:not(.damaged):not([aria-pressed=true]) .room-symbol{color:var(--signal)}
 .appearance{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
 .appearance label{margin-right:1px;display:inline-flex;align-items:center;cursor:pointer}
@@ -234,7 +244,12 @@ body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
       <section class="ship-console" aria-labelledby="layout-title">
         <div class="section-head"><h3 id="layout-title">Ship systems and rooms</h3><p class="system-count" id="system-hint"></p></div>
         <div class="room-workbench" id="room-workbench">
-          <div class="graph room-map"><div class="blueprint" id="blueprint" role="group" aria-label="Ship rooms"></div></div>
+          <div class="graph room-map">
+            <div class="ship-map-stage" id="ship-map-stage">
+              <div class="room-hull" id="room-hull" aria-hidden="true"></div>
+              <div class="blueprint" id="blueprint" role="group" aria-label="Ship rooms"></div>
+            </div>
+          </div>
           <div class="room-inspector" id="room-inspector"></div>
         </div>
         <div class="room-tools" id="room-tools" aria-label="Ship maintenance"></div>
@@ -1528,6 +1543,7 @@ const artSystemIds={piloting:"pilot",droneControl:"drones",mindControl:"mind"};
 const artPacks=new Map();
 let artEntries=new Map(), equipmentArt=new Map(), artLoad=0, bitmapCache=new Map();
 let artDatabase, artworkSaved=false;
+const shipHullBounds={"anaerobic_cruiser":[-153,-164,600,606],"anaerobic_cruiser_2":[-153,-129,600,606],"circle_cruiser":[-71,-40,440,325],"circle_cruiser_2":[-71,-40,440,325],"circle_cruiser_3":[-71,-40,440,325],"crystal_cruiser":[-80,-110,721,457],"crystal_cruiser_2":[-80,-110,721,457],"energy_cruiser":[-96,-37,630,348],"energy_cruiser_2":[-120,-88,630,348],"energy_cruiser_3":[-96,-37,630,348],"fed_cruiser":[-125,-60,710,401],"fed_cruiser_2":[-152,-43,710,401],"fed_cruiser_3":[-125,-60,710,401],"jelly_cruiser":[-216,-92,594,463],"jelly_cruiser_2":[-124,-60,594,463],"jelly_cruiser_3":[-216,-92,594,463],"kestral":[-59,-103,652,418],"kestral_2":[-94,-87,652,418],"kestral_3":[-59,-103,652,418],"mantis_cruiser":[-160,-60,650,469],"mantis_cruiser_2":[-180,-60,650,469],"mantis_cruiser_3":[-160,-60,650,469],"rock_cruiser":[-140,-94,550,400],"rock_cruiser_2":[-150,-77,550,400],"rock_cruiser_3":[-140,-94,550,400],"stealth":[-71,-116,595,438],"stealth_2":[-76,-96,595,438],"stealth_3":[-71,-116,595,438]};
 
 function artworkStorage(mode,action) {
   artDatabase ??= new Promise((resolve,reject)=>{
@@ -1579,6 +1595,30 @@ function assetFor(kind,key) {
   if(kind==="ship") return {paths:["img/ship/"+key+"_base.png","img/ships_glow/"+key+"_base.png"]};
 }
 
+function loadArtImage(path) {
+  const cache=bitmapCache;
+  if(!cache.has(path)) {
+    const entry=artEntries.get(path);
+    cache.set(path,(async ()=>{
+      const blob=await artEntryBlob(entry,"image/png");
+      if(!blob) return null;
+      const url=URL.createObjectURL(blob);
+      try {
+        const image=new Image();
+        await new Promise((resolve,reject)=>{
+          image.onload=resolve;
+          image.onerror=reject;
+          image.src=url;
+        });
+        return image;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    })().catch(()=>null));
+  }
+  return cache.get(path);
+}
+
 function updateArt(canvas) {
   const kind=canvas.dataset.artKind,key=canvas.dataset.artKey;
   const art=key?assetFor(kind,key):null;
@@ -1586,20 +1626,7 @@ function updateArt(canvas) {
   canvas.hidden=true;
   if(!path) return;
   const cache=bitmapCache;
-  if(!cache.has(path)) {
-    cache.set(path,(async ()=>{
-      const blob=await artEntryBlob(artEntries.get(path),"image/png");
-      if(!blob) return null;
-      if(typeof createImageBitmap==="function") return createImageBitmap(blob).catch(()=>null);
-      const url=URL.createObjectURL(blob);
-      try {
-        const image=new Image();
-        image.src=url;await image.decode();
-        return image;
-      } finally {URL.revokeObjectURL(url);}
-    })().catch(()=>null));
-  }
-  cache.get(path).then(image=>{
+  loadArtImage(path).then(image=>{
     if(!image || cache!==bitmapCache || canvas.dataset.artKey!==key) return;
     const g=canvas.getContext("2d");
     const w=Math.min(art.crop?.[0] || image.width,image.width), h=Math.min(art.crop?.[1] || image.height,image.height);
@@ -1629,10 +1656,10 @@ function shipArt(graphics) {
   updateArt(canvas);
 }
 function useArtwork(entries,items) {
-  for(const image of bitmapCache.values()) image.then(bitmap=>bitmap?.close?.());
   bitmapCache=new Map();
   artEntries=entries;equipmentArt=items;
   document.querySelectorAll(".game-art[data-art-kind]").forEach(updateArt);
+  if(session?.model) positionShipOnMap(session.model.playerShip);
 }
 
 async function prepareArtwork(packs) {
@@ -1972,6 +1999,46 @@ function setSystemLevel(ship,key,level) {
   if(PASSIVE.has(key)) system.power=Math.max(0,level-system.damagedBars);
   if(key==="shields" && ship.shieldState) ship.shieldState.layers=Math.min(ship.shieldState.layers,Math.floor(level/2));
 }
+function positionShipOnMap(ship) {
+  const rooms=LAYOUTS[ship.blueprint].rooms;
+  const stage=node("ship-map-stage"),map=node("blueprint"),hull=node("room-hull");
+  const left=Math.min(...rooms.map(([x])=>x)),top=Math.min(...rooms.map(([,y])=>y));
+  const columns=Math.max(...rooms.map(([x,,w])=>x+w))-left;
+  const rows=Math.max(...rooms.map(([,y,,h])=>y+h))-top;
+
+  // Game chassis coordinates are in pixels relative to the room grid origin.
+  const tile=35, grid=[left*tile,top*tile,columns*tile,rows*tile];
+  const path=assetFor("ship",ship.graphics).paths.find(name=>artEntries.has(name));
+  const bounds=path && shipHullBounds[ship.graphics];
+  const [x,y,w,h]=bounds || grid;
+  const minX=Math.min(grid[0],x),minY=Math.min(grid[1],y);
+  const width=Math.max(grid[0]+grid[2],x+w)-minX;
+  const height=Math.max(grid[1]+grid[3],y+h)-minY;
+  stage.style.aspectRatio=width+" / "+height;
+  function place(el,[px,py,pw,ph]) {
+    Object.assign(el.style,{
+      left:(px-minX)/width*100+"%",top:(py-minY)/height*100+"%",
+      width:pw/width*100+"%",height:ph/height*100+"%"
+    });
+  }
+  place(map,grid);
+  map.style.gridTemplateColumns="repeat("+columns+",minmax(0,1fr))";
+  map.style.gridTemplateRows="repeat("+rows+",minmax(0,1fr))";
+  hull.replaceChildren();
+  stage.classList.remove("with-hull");
+  if(bounds) {
+    place(hull,bounds);
+    const cache=bitmapCache;
+    loadArtImage(path).then(image=>{
+      if(!image || cache!==bitmapCache || session?.model?.playerShip!==ship) return;
+      image.alt="";
+      hull.replaceChildren(image);
+      stage.classList.add("with-hull");
+    });
+  }
+  return [left,top];
+}
+
 function renderRooms(m,spec) {
   const ship=m.playerShip,layout=LAYOUTS[ship.blueprint],idle=peaceful(m);
   const {used,add,remove}=spec?systemLoadout(m,spec):{used:0,add:[],remove:[]};
@@ -1996,12 +2063,7 @@ function renderRooms(m,spec) {
   node("room-workbench").hidden=false;
   const map=node("blueprint"),tools=node("room-tools"),inspector=node("room-inspector");
   map.replaceChildren();tools.replaceChildren();
-  const left=Math.min(...layout.rooms.map(r=>r[0])),top=Math.min(...layout.rooms.map(r=>r[1]));
-  const width=Math.max(...layout.rooms.map(([x,,w])=>x+w))-left;
-  const height=Math.max(...layout.rooms.map(([,y,,h])=>y+h))-top;
-  map.style.gridTemplateColumns="repeat("+width+",minmax(0,1fr))";
-  map.style.gridTemplateRows="repeat("+height+",minmax(0,1fr))";
-  map.style.aspectRatio=width+" / "+height;
+  const [left,top]=positionShipOnMap(ship);
   function selectRoom(index) {
     selectedRoom=index;
     [...map.children].forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
