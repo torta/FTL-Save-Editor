@@ -1,108 +1,660 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+<!-- Offline adaptation of https://torta.github.io/FTL-Save-Editor/
+     Save format reference: https://github.com/Vhati/ftl-profile-editor
+     Layout dimensions and weapon statistics are from FTL game data. -->
 <head>
-  <meta charset="UTF-8">
-  <title></title>
-  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-  <script src="flt.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTL Save Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#11181b;--panel:#1d272b;--line:#3a494b;--text:#f2f3e8;--muted:#adb9b7;--accent:#d4f893;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+header{border-bottom:1px solid var(--line)}
+.bar,main{max-width:1104px;margin:auto;padding:0 32px}
+.bar{display:flex;align-items:center;height:74px;gap:14px;font-size:16px;font-weight:500}
+.bar strong{font:italic 900 26px/1 Arial;letter-spacing:-2px}
+.mark{font:900 39px/1 var(--mono);color:var(--accent);transform:skewX(-16deg)}
+.bar i{height:19px;border-left:1px solid #586366;margin:0 1px}
+main{padding-bottom:50px}.intro{margin:55px 0 26px}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(44px,6.5vw,76px);font-weight:620;line-height:1.03;letter-spacing:-.065em}
+.intro p{margin-top:13px;font-size:17px;color:var(--muted)}
+.hangar{display:grid;grid-template-columns:1fr 1.05fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.filebox{padding:32px 36px;display:flex;flex-direction:column;align-items:flex-start}.kicker,figcaption,dt,small{font-family:var(--mono)}
+.kicker,figcaption{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+h2{font-size:29px;letter-spacing:-.04em;line-height:1.2}
+.filebox h2{margin:14px 0 8px;overflow-wrap:anywhere}.filebox p:not(.kicker),.panel>p,.location p,.crew-info{color:var(--muted);font-size:14px}
+.button{background:var(--accent);color:#1c2817;border:none;border-radius:6px;display:inline-flex;align-items:center;gap:13px;font:650 14px/1 inherit;font-family:inherit;font-size:14px;font-weight:650;padding:12px 16px;cursor:pointer}
+.button:hover{background:#e3ffb0}.open{margin-top:24px}.open b{font-size:20px;line-height:16px}
+.hidden-file{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.hidden-file:focus-visible+.open{outline:2px solid #eaffc5;outline-offset:4px}
+small{display:block;color:var(--muted);font-size:10px;margin-top:12px}figure{display:flex;flex-direction:column;border-left:1px solid var(--line);background-color:#172123}
+.graph{flex:1;display:grid;place-items:center;min-height:140px;background-image:linear-gradient(#80998c12 1px,transparent 1px),linear-gradient(90deg,#80998c12 1px,transparent 1px);background-size:20px 20px}
+canvas{display:block;width:100%;max-height:214px;object-fit:contain}figcaption{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 15px;font-size:10px;color:#cfdbcf}figcaption span:last-child{color:#92a59f}
+#status{margin:15px 1px 28px;color:var(--muted);font:12px/1.5 var(--mono)}.error{color:#ffae9c!important}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav a{background:#253134;padding:8px 16px;border-radius:5px;color:var(--text);text-decoration:none}nav a:hover{color:var(--accent)}
+.panel{border-top:1px solid var(--line);padding:25px 0 30px;scroll-margin-top:20px}.panel h2{margin-bottom:19px}.panel h3{font-size:17px;margin:18px 0 9px}.panel>p{margin:-9px 0 17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:5px;color:#c4cecb;font-size:13px}.field.wide{grid-column:1/-1;max-width:560px}
+input:not([type=file]),select{width:100%;min-width:0;font:15px/1.3 inherit;font-family:inherit;font-size:15px;color:var(--text);background:#202c30;border:1px solid #4f5f60;border-radius:5px;padding:10px}select:disabled{opacity:.7}
+.crew-row{border:1px solid var(--line);background:#192225;padding:14px 17px;border-radius:6px;margin:8px 0}.crew-row .grid{margin-top:15px}
+summary{cursor:pointer}summary::marker{color:var(--accent)}.crew-info{margin-left:10px;font-size:12px}.actions{display:flex;flex-wrap:wrap;gap:16px;align-items:center}#result{color:var(--accent);font-size:14px}.location{border-top:1px solid var(--line);padding-top:17px;margin-top:32px;font-size:14px;color:var(--muted)}
+dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;font-family:var(--mono);font-size:12px}
+.dragging{outline:2px dashed var(--accent);outline-offset:-5px}
+@media(max-width:650px){.bar,main{padding-left:18px;padding-right:18px}.bar{height:58px}.intro{margin:35px 0 20px}.hangar{grid-template-columns:1fr}.filebox{padding:24px}figure{border-left:0;border-top:1px solid var(--line)}canvas{max-height:150px}.graph{min-height:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <main role="main" class="container">
-    <div class="mt-5">
-      <h1>FTL Save Editor</h1>
-      <div class="col-lg-6 mt-5">
-        <div class="custom-file">
-          <input type="file" class="custom-file-input" id="customFile" onchange="loadFile(this)">
-          <label class="custom-file-label" for="customFile">Choose continue.sav file</label>
-        </div>
-      </div>
-      <div class="mt-5 col-lg-12 row">
-        <form autocomplete="off" class="col-lg-6">
-          <div class="form-group row">
-            <label for="hull" class="col-lg-2 col-form-label">HULL</label>
-            <div class="col-lg-10">
-              <input type="number" min="0" max="65535" class="form-control" id="hull">
-            </div>
-          </div>
-          <div class="form-group row">
-            <label for="fuel" class="col-lg-2 col-form-label">FUEL</label>
-            <div class="col-lg-10">
-              <input type="number" min="0" max="65535" class="form-control" id="fuel">
-            </div>
-          </div>
-          <div class="form-group row">
-            <label for="drones" class="col-lg-2 col-form-label">DRONES</label>
-            <div class="col-lg-10">
-              <input type="number" min="0" max="65535" class="form-control" id="drones">
-            </div>
-          </div>
-          <div class="form-group row">
-            <label for="missiles" class="col-lg-2 col-form-label">MISSILES</label>
-            <div class="col-lg-10">
-              <input type="number" min="0" max="65535" class="form-control" id="missiles">
-            </div>
-          </div>
-          <div class="form-group row">
-            <label for="scrap" class="col-lg-2 col-form-label">SCRAP</label>
-            <div class="col-lg-10">
-              <input type="number" min="0" max="65535" class="form-control" id="scrap">
-            </div>
-          </div>
-          <button id="download" style="display: none" type="button" class="btn btn-primary btn-lg btn-block" onclick="saveFile()">Download</button>
-        </form>
-        <div class="col-lg-6"><img src="http://edgecats.net" alt="random cat"/></div>
-      </div>
+<header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i>Save Editor</div></header>
+<main>
+  <div class="intro"><h1>Ship hangar</h1><p>Edit your ship, crew, and weapon loadout.</p></div>
+  <section class="hangar" aria-label="Save file">
+    <div class="filebox" id="drop">
+      <p class="kicker">Save file</p>
+      <h2 id="filename">Open a run</h2>
+      <p id="filehint">Drop your <code>continue.sav</code> here or choose it from your device.</p>
+      <input type="file" id="file" class="hidden-file">
+      <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Choose save file</span></label>
+      <small>Files stay on this device.</small>
     </div>
-    <a href="https://github.com/torta/FTL-Save-Editor"><img style="position: absolute; top: 0; right: 0; border: 0;" src="https://s3.amazonaws.com/github/ribbons/forkme_right_darkblue_121621.png" alt="Fork me on GitHub"></a>
-  </main>
-  <script>
-    let ftl = new FTL();
+    <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="Ship room layout"></canvas></div><figcaption><span id="plan-label">Kestrel A · Layout preview</span><span>TOP VIEW</span></figcaption></figure>
+  </section>
+  <p id="status" role="status" aria-live="polite">Open a save to enable editing.</p>
+  <form id="editor" hidden>
+    <nav aria-label="Editor sections"><a href="#ship">Ship</a><a href="#crew">Crew</a><a href="#weapons">Weapons</a></nav>
+    <section class="panel" id="ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div></section>
+    <section class="panel" id="crew"><h2>Crew</h2><div id="roster"></div></section>
+    <section class="panel" id="weapons"><h2>Weapons</h2><p id="weapon-hint"></p><div id="mounts" class="grid"></div><div id="hold"></div></section>
+    <div class="actions"><button class="button" type="submit">Download continue.sav <span aria-hidden="true">↓</span></button><span id="result" role="status"></span></div>
+  </form>
+  <details class="location"><summary>Where is my save file?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep the original as a backup.</p></details>
+</main>
+<script>
+const LAYOUTS = {
+  "PLAYER_SHIP_EASY": {"rooms":[[14,2,1,2],[12,2,2,2],[10,2,2,1],[10,3,2,1],[8,1,2,2],[8,3,2,2],[6,0,2,1],[6,1,2,2],[6,3,2,2],[6,5,2,1],[4,2,2,2],[3,1,2,1],[3,4,2,1],[1,1,2,1],[1,2,2,2],[1,4,2,1],[0,2,1,2]],"doors":26,"slots":4},
+  "PLAYER_SHIP_HARD": {"rooms":[[14,2,1,2],[12,2,2,2],[10,2,2,1],[10,3,2,1],[8,1,2,2],[8,3,2,2],[6,0,2,1],[6,1,2,2],[6,3,2,2],[6,5,2,1],[4,2,2,2],[3,1,2,1],[3,4,2,1],[1,1,2,1],[1,2,2,2],[1,4,2,1],[0,2,1,2]],"doors":26,"slots":4},
+  "PLAYER_SHIP_HARD_2": {"rooms":[[3,0,2,2],[5,0,2,1],[1,1,2,2],[6,1,2,2],[4,2,2,1],[0,3,2,1],[6,3,2,1],[8,3,2,1],[10,3,2,1],[12,3,2,1],[1,4,2,2],[4,4,2,1],[6,4,2,2],[3,5,2,2],[5,6,2,1]],"doors":31,"slots":4},
+  "PLAYER_SHIP_MANTIS": {"rooms":[[10,3,2,1],[10,6,2,1],[8,2,2,2],[8,4,2,2],[8,6,2,2],[6,4,2,2],[5,3,2,1],[5,4,1,2],[5,6,2,1],[4,4,1,2],[2,4,2,2],[1,4,1,2],[1,2,2,2],[0,0,2,2],[2,1,2,1],[1,6,2,2],[0,8,2,2],[2,8,2,1]],"doors":25,"slots":3},
+  "PLAYER_SHIP_MANTIS_2": {"rooms":[[0,0,2,1],[0,1,2,1],[2,1,1,2],[1,3,2,2],[3,3,2,1],[5,3,2,1],[7,3,2,2],[9,3,2,2],[5,4,1,2],[1,5,2,2],[7,5,2,2],[9,5,2,2],[3,6,2,1],[5,6,2,1],[2,7,1,2],[0,8,2,1],[0,9,2,1]],"doors":29,"slots":3},
+  "PLAYER_SHIP_STEALTH": {"rooms":[[12,2,1,2],[10,2,2,1],[10,3,2,1],[8,2,2,2],[6,1,2,1],[7,2,1,2],[6,4,2,1],[4,0,2,2],[4,4,2,2],[5,2,1,2],[3,2,2,2],[2,2,1,2],[0,2,2,2],[2,0,2,1],[2,5,2,1]],"doors":21,"slots":3},
+  "PLAYER_SHIP_STEALTH_2": {"rooms":[[2,0,2,1],[3,1,2,2],[5,1,2,2],[1,2,2,1],[7,2,2,1],[0,3,2,1],[3,3,2,1],[5,3,2,1],[8,3,2,1],[10,3,2,1],[1,4,2,1],[3,4,2,2],[5,4,2,2],[7,4,2,1],[2,6,2,1]],"doors":20,"slots":3},
+  "PLAYER_SHIP_CIRCLE": {"rooms":[[0,0,2,2],[1,2,1,2],[0,4,2,2],[2,4,2,2],[4,3,1,2],[4,5,1,2],[5,4,1,2],[6,5,2,2],[8,5,1,2],[6,3,1,2],[7,3,1,2],[6,1,2,2],[5,0,1,2],[3,0,2,1],[3,1,2,1],[2,1,1,2]],"doors":22,"slots":3},
+  "PLAYER_SHIP_CIRCLE_2": {"rooms":[[0,0,2,2],[2,1,2,1],[4,1,2,1],[6,1,1,2],[0,2,1,2],[1,2,1,2],[6,3,1,2],[0,4,2,2],[2,4,2,1],[4,4,2,1],[2,5,2,1],[4,5,2,1],[6,5,2,1],[8,5,1,2]],"doors":21,"slots":3},
+  "PLAYER_SHIP_FED": {"rooms":[[0,0,1,2],[1,1,2,1],[2,2,2,1],[1,3,2,2],[3,3,1,2],[2,5,2,1],[1,6,2,1],[0,6,1,2],[4,2,1,2],[4,4,1,2],[5,3,2,2],[7,3,2,2],[9,3,1,2],[10,3,2,1],[10,4,2,1],[12,2,2,2],[12,4,2,2],[14,3,1,2]],"doors":26,"slots":4},
+  "PLAYER_SHIP_FED_2": {"rooms":[[0,0,2,1],[2,0,1,2],[0,1,2,2],[2,2,1,2],[11,2,2,2],[3,3,2,1],[9,3,2,1],[1,4,2,1],[4,4,2,1],[6,4,2,1],[8,4,2,1],[2,5,1,2],[3,5,2,1],[9,5,2,1],[11,5,2,2],[0,6,2,2],[2,7,1,2],[0,8,2,1]],"doors":26,"slots":4},
+  "PLAYER_SHIP_JELLY": {"rooms":[[1,0,1,2],[2,0,1,2],[3,0,2,1],[4,1,2,2],[6,1,1,2],[2,2,2,2],[0,3,2,2],[5,3,2,1],[7,3,1,2],[3,4,1,2],[5,4,1,2],[6,5,1,2],[1,6,1,2],[2,6,2,2],[4,6,2,2]],"doors":20,"slots":4},
+  "PLAYER_SHIP_JELLY_2": {"rooms":[[6,0,2,1],[4,1,1,2],[6,1,2,2],[5,2,1,2],[0,3,2,1],[2,3,2,2],[8,3,2,1],[10,3,2,2],[0,4,1,2],[4,4,2,2],[6,4,2,1],[8,4,1,2],[2,5,2,2],[10,5,2,2],[0,6,2,1],[5,6,1,2],[8,6,2,1],[4,7,1,2],[6,7,2,2],[6,9,2,1]],"doors":32,"slots":4},
+  "PLAYER_SHIP_ROCK": {"rooms":[[0,0,1,2],[1,0,1,2],[2,0,2,2],[4,0,2,2],[6,0,2,2],[8,0,1,2],[1,2,1,2],[2,2,2,1],[4,2,2,1],[6,2,1,2],[2,3,2,1],[4,3,2,1],[0,4,1,2],[1,4,1,2],[2,4,2,2],[4,4,2,2],[6,4,2,2],[8,4,1,2]],"doors":30,"slots":4},
+  "PLAYER_SHIP_ROCK_2": {"rooms":[[0,0,2,2],[2,0,2,2],[6,0,2,2],[8,0,1,2],[4,1,1,2],[2,2,2,1],[5,2,2,1],[4,3,2,1],[6,3,2,1],[2,4,2,1],[4,4,1,2],[5,4,2,1],[0,5,2,2],[2,5,2,2],[6,5,2,2],[8,5,1,2]],"doors":21,"slots":4},
+  "PLAYER_SHIP_ENERGY": {"rooms":[[1,0,2,1],[3,0,1,2],[1,1,2,1],[8,1,1,2],[9,1,2,1],[3,2,2,1],[5,2,2,1],[7,2,1,2],[9,2,2,2],[4,3,1,2],[8,3,1,2],[12,3,1,2],[10,4,2,1],[0,5,2,2],[2,5,2,2],[4,5,2,2],[6,5,2,2],[9,5,2,1]],"doors":27,"slots":4},
+  "PLAYER_SHIP_ENERGY_2": {"rooms":[[6,0,2,2],[8,0,2,1],[10,0,2,2],[2,1,1,2],[4,1,1,2],[8,1,2,2],[6,2,2,2],[10,2,2,2],[0,3,2,1],[2,3,2,1],[4,3,2,1],[8,3,2,1],[2,4,1,2],[4,4,1,2],[6,4,1,2]],"doors":23,"slots":4},
+  "PLAYER_SHIP_CRYSTAL": {"rooms":[[0,0,2,2],[2,0,2,2],[4,1,2,2],[5,0,2,1],[2,2,1,2],[2,4,1,2],[3,4,2,2],[5,3,1,2],[6,2,1,2],[4,6,2,2],[5,5,2,1],[7,5,2,1],[9,5,2,1],[11,4,2,2],[11,2,2,2],[10,1,1,2],[12,0,1,2],[13,0,2,2],[13,3,1,2]],"doors":31,"slots":4},
+  "PLAYER_SHIP_CRYSTAL_2": {"rooms":[[3,0,1,2],[4,0,2,2],[0,1,2,2],[2,2,2,2],[7,2,2,2],[9,2,2,1],[11,2,2,1],[12,0,2,2],[1,4,1,2],[2,4,2,2],[4,4,2,1],[6,4,2,1],[3,6,2,1],[5,6,2,2],[7,6,2,1],[9,6,1,2]],"doors":20,"slots":4},
+  "PLAYER_SHIP_TUTORIAL": {"rooms":[[14,2,1,2],[12,2,2,2],[10,2,2,1],[10,3,2,1],[8,1,2,2],[8,3,2,2],[6,0,2,1],[6,1,2,2],[6,3,2,2],[6,5,2,1],[4,2,2,2],[3,1,2,1],[3,4,2,1],[1,1,2,1],[1,2,2,2],[1,4,2,1],[0,2,1,2]],"doors":26,"slots":2},
+  "PLAYER_SHIP_ANAEROBIC": {"rooms":[[0,0,2,2],[2,0,2,1],[4,0,2,1],[6,0,1,2],[2,1,2,1],[4,1,2,2],[7,1,1,2],[3,3,2,2],[7,3,1,2],[4,5,2,2],[7,5,1,2],[0,6,2,2],[2,6,2,1],[6,6,1,2],[2,7,2,1],[4,7,2,1]],"doors":26,"slots":4},
+  "PLAYER_SHIP_ANAEROBIC_2": {"rooms":[[2,0,2,1],[4,0,2,1],[0,1,2,2],[2,1,2,1],[5,1,2,2],[2,2,2,1],[7,2,2,1],[5,3,2,2],[3,4,2,2],[7,4,1,2],[5,5,2,2],[0,7,2,2],[2,7,2,1],[5,7,2,2],[7,7,2,1],[2,8,2,1],[2,9,2,1],[4,9,2,1]],"doors":34,"slots":4},
+  "PLAYER_SHIP_HARD_3": {"rooms":[[6,0,2,1],[1,1,2,1],[4,1,2,2],[6,1,2,1],[8,1,2,1],[0,2,2,2],[2,2,2,2],[7,2,1,2],[9,2,1,2],[10,2,2,2],[12,2,2,1],[14,2,1,2],[4,3,2,2],[12,3,2,1],[1,4,2,1],[6,4,2,1],[8,4,2,1],[6,5,2,1]],"doors":32,"slots":4},
+  "PLAYER_SHIP_CIRCLE_3": {"rooms":[[0,0,1,2],[1,0,1,2],[2,0,1,2],[3,0,1,2],[4,0,1,2],[5,0,1,2],[6,1,2,2],[1,2,2,2],[4,3,2,2],[6,3,1,2],[0,4,1,2],[2,4,2,1],[1,5,2,1],[3,5,2,1],[8,5,1,2],[4,6,2,1],[6,6,2,1]],"doors":23,"slots":3},
+  "PLAYER_SHIP_FED_3": {"rooms":[[0,0,1,2],[1,1,2,2],[3,2,2,1],[11,2,1,2],[12,2,2,1],[1,3,1,2],[2,3,1,2],[4,3,1,2],[5,3,2,1],[7,3,2,2],[9,3,2,1],[13,3,2,2],[5,4,2,1],[9,4,2,1],[11,4,1,2],[1,5,2,2],[3,5,2,1],[12,5,2,1],[0,6,1,2]],"doors":33,"slots":4},
+  "PLAYER_SHIP_JELLY_3": {"rooms":[[1,0,2,2],[3,0,2,1],[5,0,1,2],[3,1,2,1],[6,1,1,2],[1,2,2,1],[0,3,2,2],[2,3,2,2],[4,3,1,2],[6,3,2,2],[1,5,2,1],[6,5,1,2],[1,6,2,2],[3,6,2,1],[5,6,1,2],[3,7,2,1]],"doors":28,"slots":4},
+  "PLAYER_SHIP_STEALTH_3": {"rooms":[[2,0,2,2],[4,0,2,1],[5,1,1,2],[6,1,2,2],[0,2,2,1],[2,2,2,2],[8,2,2,2],[10,2,2,1],[12,2,1,2],[0,3,2,1],[5,3,1,2],[6,3,2,2],[2,4,2,2],[4,5,2,1]],"doors":23,"slots":3},
+  "PLAYER_SHIP_ENERGY_3": {"rooms":[[1,0,1,2],[2,0,2,2],[7,1,2,2],[9,1,2,1],[3,2,2,1],[5,2,2,1],[10,2,1,2],[6,3,2,2],[12,3,1,2],[8,4,2,1],[10,4,2,1],[0,5,2,2],[2,5,2,1],[4,5,2,1],[6,5,2,2],[9,5,2,1],[2,6,2,1],[4,6,2,1]],"doors":28,"slots":4},
+  "PLAYER_SHIP_ROCK_3": {"rooms":[[0,0,2,2],[2,0,2,1],[4,0,2,1],[6,0,2,1],[8,0,1,2],[3,1,1,2],[5,1,1,2],[7,1,1,2],[0,2,2,2],[3,3,1,2],[5,3,1,2],[7,3,1,2],[0,4,2,2],[8,4,1,2],[2,5,2,1],[4,5,2,1],[6,5,2,1]],"doors":31,"slots":4},
+  "PLAYER_SHIP_MANTIS_3": {"rooms":[[0,0,2,2],[2,0,2,2],[1,2,2,2],[8,2,2,2],[3,3,2,1],[7,3,1,2],[10,3,2,2],[3,4,1,2],[4,4,1,2],[5,4,2,1],[5,5,2,1],[7,5,1,2],[10,5,2,2],[1,6,2,2],[3,6,2,1],[8,6,2,2],[0,8,2,2],[2,8,2,2]],"doors":34,"slots":3}
+};
+const DRONES = {
+  "COMBAT_ION": "COMBAT",
+  "COMBAT_MISSILE": "COMBAT",
+  "COMBAT_1": "COMBAT",
+  "COMBAT_BEAM": "COMBAT",
+  "COMBAT_2": "COMBAT",
+  "SHIP_REPAIR": "SHIP_REPAIR",
+  "DEFENSE_1": "DEFENSE",
+  "DEFENSE_2": "DEFENSE",
+  "DEFENSE_2_ENEMY": "DEFENSE",
+  "BOSS_DEFENSE_2": "DEFENSE",
+  "REPAIR": "REPAIR",
+  "BATTLE": "BATTLE",
+  "BOARDER": "BOARDER",
+  "BOARDER_BOSS": "BOARDER",
+  "BOARDER_ION": "BOARDER",
+  "DRONE_HACKING": "HACKING",
+  "ANTI_DRONE": "DEFENSE",
+  "COMBAT_BEAM_2": "COMBAT",
+  "COMBAT_FIRE": "COMBAT",
+  "DRONE_SHIELD": "SHIELD",
+  "DRONE_SHIELD_PLAYER": "SHIELD"
+};
+const WEAPONS = {
+  LASER_BURST_1: "Basic Laser", LASER_BURST_2_A: "Burst Laser I",
+  LASER_BURST_2: "Dual Lasers", LASER_BURST_3: "Burst Laser II", LASER_BURST_5: "Burst Laser III",
+  LASER_HEAVY_1: "Heavy Laser I", LASER_HEAVY_2: "Heavy Laser II",
+  LASER_HULL_1: "Hull Smasher Laser I", LASER_HULL_2: "Hull Smasher Laser II",
+  BEAM_1: "Mini Beam", BEAM_LONG: "Pike Beam", BEAM_2: "Halberd Beam", BEAM_3: "Glaive Beam",
+  BEAM_FIRE: "Fire Beam", BEAM_BIO: "Anti-Bio Beam", BEAM_HULL: "Hull Beam",
+  MISSILES_2_PLAYER: "Artemis Missiles", MISSILES_3: "Hermes Missiles", MISSILES_BURST: "Pegasus Missiles",
+  MISSILES_BREACH: "Breach Missiles", MISSILES_HULL: "Hull Missile",
+  ION_1: "Ion Blast", ION_2: "Heavy Ion", ION_4: "Ion Blast II",
+  BOMB_1: "Small Bomb", BOMB_BREACH_2: "Breach Bomb II", BOMB_FIRE: "Fire Bomb",
+  BOMB_ION: "Ion Bomb", BOMB_HEAL: "Healing Burst", CRYSTAL_BURST_1: "Crystal Burst I",
+  CRYSTAL_HEAVY_1: "Heavy Crystal I"
+};
+const AE_WEAPONS = {
+  SHOTGUN: "Flak I", SHOTGUN_2: "Flak II", MISSILE_CHARGEGUN: "Swarm Missiles",
+  LASER_CHAINGUN: "Chain Laser", LASER_CHAINGUN_2: "Chain Vulcan", ION_CHAINGUN: "Chain Ion",
+  LASER_CHARGEGUN: "Charge Laser I", LASER_CHARGEGUN_2: "Charge Laser II",
+  ION_CHARGEGUN: "Charge Ion", ION_STUN: "Stun Ion", BOMB_STUN: "Stun Bomb",
+  BOMB_HEAL_SYSTEM: "Repair Burst"
+};
+const WEAPON_POWER = {
+  "ARTILLERY_BOSS_1": 1,
+  "ARTILLERY_BOSS_2": 1,
+  "ARTILLERY_BOSS_3": 1,
+  "ARTILLERY_BOSS_4": 1,
+  "ARTILLERY_FED": 1,
+  "LASER_BURST_1": 1,
+  "LASER_BURST_2": 1,
+  "LASER_BURST_2_A": 2,
+  "LASER_BURST_3": 2,
+  "LASER_BURST_5": 4,
+  "LASER_HEAVY_1": 1,
+  "LASER_HEAVY_2": 3,
+  "LASER_HEAVY_1_SP": 2,
+  "CRYSTAL_1": 1,
+  "MISSILES_1": 1,
+  "MISSILES_2_PLAYER": 1,
+  "MISSILES_2": 2,
+  "MISSILES_3": 3,
+  "MISSILES_BURST": 3,
+  "MISSILES_BREACH": 3,
+  "BEAM_1": 1,
+  "BEAM_LONG": 2,
+  "BEAM_2": 3,
+  "BEAM_3": 4,
+  "BEAM_FIRE": 2,
+  "BEAM_BIO": 2,
+  "LASER_HULL_1": 2,
+  "LASER_HULL_2": 3,
+  "BEAM_HULL": 2,
+  "MISSILES_HULL": 2,
+  "ION_1": 1,
+  "ION_2": 2,
+  "ION_4": 3,
+  "BOMB_1": 1,
+  "BOMB_BREACH_1": 1,
+  "BOMB_BREACH_2": 2,
+  "BOMB_FIRE": 2,
+  "BOMB_ION": 1,
+  "BOMB_HEAL": 1,
+  "BOMB_LOCK": 1,
+  "CRYSTAL_BURST_1": 2,
+  "CRYSTAL_BURST_2": 3,
+  "CRYSTAL_HEAVY_1": 1,
+  "CRYSTAL_HEAVY_2": 3,
+  "BOMB_HEAL_SYSTEM": 1,
+  "SHOTGUN_PLAYER": 1,
+  "SHOTGUN": 2,
+  "ARTILLERY_FED_C": 3,
+  "SHOTGUN_2": 3,
+  "MISSILE_CHARGEGUN": 2,
+  "LASER_CHAINGUN": 2,
+  "LASER_CHAINGUN_2": 4,
+  "ION_CHAINGUN": 3,
+  "LASER_CHARGEGUN_PLAYER": 1,
+  "LASER_CHARGEGUN": 2,
+  "LASER_CHARGEGUN_2": 3,
+  "ION_CHARGEGUN": 2,
+  "ION_STUN": 1,
+  "BOMB_STUN": 1,
+  "PDS_SHOT": 1
+};
+const COOLDOWN_MS = {
+  "BEAM_1": 12000,
+  "BEAM_2": 17000,
+  "BEAM_3": 25000,
+  "BEAM_BIO": 16000,
+  "BEAM_FIRE": 20000,
+  "BEAM_HULL": 14000,
+  "BEAM_LONG": 16000,
+  "BOMB_1": 13000,
+  "BOMB_BREACH_2": 17000,
+  "BOMB_FIRE": 15000,
+  "BOMB_HEAL": 18000,
+  "BOMB_HEAL_SYSTEM": 14000,
+  "BOMB_ION": 22000,
+  "BOMB_STUN": 17000,
+  "CRYSTAL_BURST_1": 15000,
+  "CRYSTAL_HEAVY_1": 13000,
+  "ION_1": 8000,
+  "ION_2": 13000,
+  "ION_4": 4000,
+  "ION_CHAINGUN": 14000,
+  "ION_CHARGEGUN": 6000,
+  "ION_STUN": 10000,
+  "LASER_BURST_1": 10000,
+  "LASER_BURST_2": 10000,
+  "LASER_BURST_2_A": 11000,
+  "LASER_BURST_3": 12000,
+  "LASER_BURST_5": 19000,
+  "LASER_CHAINGUN": 16000,
+  "LASER_CHAINGUN_2": 11100,
+  "LASER_CHARGEGUN": 6000,
+  "LASER_CHARGEGUN_2": 5000,
+  "LASER_HEAVY_1": 9000,
+  "LASER_HEAVY_2": 13000,
+  "LASER_HULL_1": 14000,
+  "LASER_HULL_2": 15000,
+  "MISSILES_2_PLAYER": 11000,
+  "MISSILES_3": 14000,
+  "MISSILES_BREACH": 22000,
+  "MISSILES_BURST": 20000,
+  "MISSILES_HULL": 17000,
+  "MISSILE_CHARGEGUN": 7000,
+  "SHOTGUN": 10000,
+  "SHOTGUN_2": 21000
+};
+</script><script>
+"use strict";
 
-    function saveFile() {
-      let name = "continue.sav";
-      let type = "data:octet/stream";
-      ftl.setResources(
-        ftl.getResources().map(e => {
-          e[2] = ~~document.querySelector('input[type="number"]#' + e[0]).value;
-          return e;
-        })
-      );
-      if (navigator.msSaveBlob)
-        return navigator.msSaveBlob(
-          new Blob([ftl.dv.buffer], { type: type }),
-          name
-        );
-      let a = document.createElement("a");
-      document.body.appendChild(a);
-      let url = window.URL.createObjectURL(
-        new Blob([ftl.dv.buffer], { type: type })
-      );
-      a.href = url;
-      a.download = name;
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-    }
+const RESOURCES = ["Hull", "Fuel", "Drone parts", "Missiles", "Scrap"];
+const SKILLS = ["Piloting", "Engines", "Shields", "Weapons", "Repair", "Combat"];
+const HEALTH = { human: 100, engi: 100, mantis: 100, slug: 100, rock: 150, energy: 70, crystal: 125, anaerobic: 100, ghost: 50, battle: 150, repair: 30 };
+const invalid = () => { throw Error("The save is incomplete or its layout is unsupported."); };
 
-    function loadFile(f) {
-      let file = f.files[0];
-      let fileReader = new FileReader();
-      let downloadBtn = document.querySelector("button#download");
-      fileReader.onloadend = e => {
-        let arrayBuffer = e.target.result;
-        ftl.load(arrayBuffer);
-        ftl
-          .getResources()
-          .forEach(
-            e =>
-              (document.querySelector('input[type="number"]#' + e[0]).value = e[2])
-          );
-        downloadBtn.style.display = "";
-      };
-      document.querySelector("form").reset();
-      downloadBtn.style.display = "none";
-      fileReader.readAsArrayBuffer(file);
+class Reader {
+  constructor(bytes) {
+    this.bytes = bytes;
+    this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    this.pos = 0;
+  }
+  take(length) {
+    const start = this.pos;
+    if (length < 0 || length > this.bytes.length - start) invalid();
+    this.pos += length;
+    return start;
+  }
+  int() { return this.view.getInt32(this.take(4), true); }
+  count(max = 65536) {
+    const n = this.int();
+    if (n < 0 || n > max) invalid();
+    return n;
+  }
+  bool() { return this.count(1); }
+  skip(words) { this.take(words * 4); }
+  number() {
+    const start = this.pos, value = this.int();
+    return { start, end: this.pos, value };
+  }
+  string() {
+    const start = this.pos, size = this.count(4 * 1024 * 1024);
+    const raw = this.bytes.subarray(this.take(size), this.pos);
+    return { start, end: this.pos, raw, value: this.decoder.decode(raw) };
+  }
+  list(read, max) {
+    return Array.from({ length: this.count(max) }, () => read());
+  }
+}
+
+function parseSave(bytes, legacy = "auto") {
+  const r = new Reader(bytes), version = r.int();
+  if (![2, 7, 8, 9, 11].includes(version)) throw Error("Choose an FTL continue.sav in format 2, 7, 8, 9, or 11.");
+  const ae = version > 2;
+  const encoding = version === 11 ? "utf-8" : legacy === "auto" ? "windows-1252" : legacy;
+  r.decoder = new TextDecoder(encoding);
+  if (version === 11) r.bool();
+  const dlc = ae && r.bool();
+  r.count(ae ? 2 : 1); r.skip(4);
+  const header = r.string(), headerId = r.string().value, sector = r.int();
+  r.skip(1);
+  r.list(() => { r.string(); r.int(); });
+  const id = r.string().value, name = r.string(), graphics = r.string().value;
+  if (!id || headerId !== id) invalid();
+  const starting = r.list(() => ({ race: r.string().value, name: r.string() }), 256);
+  if (version < 11 && legacy === "auto" && [name, ...starting.map(c => c.name)].some(f => /[\u00c0-\u00ff]{3}/.test(f.value))) {
+    return parseSave(bytes, "windows-1251");
+  }
+  if (ae) r.skip(4);
+  const resources = RESOURCES.map(() => r.number());
+  const crew = r.list(() => {
+    const name = r.string(), race = r.string().value, drone = r.bool(), hp = r.number();
+    r.skip(4);
+    const player = r.bool();
+    if (ae) {
+      r.skip(2); r.skip(r.count(128)); r.skip(3);
     }
-  </script>
+    const skills = SKILLS.map(() => r.number());
+    r.skip(6);
+    if (ae) {
+      r.skip(6 + (version >= 8 ? 12 : 0));
+      r.skip(9 + (race === "crystal" ? 3 : 0));
+    }
+    return { name, race, hp, skills, player, drone };
+  }, 256);
+  const reactor = r.number();
+  const save = { bytes, version, dlc, encoding, id, graphics, sector, name, header, resources, crew, reactor };
+  const layout = LAYOUTS[id];
+  if (!layout) return save;
+  const systems = Array.from({ length: ae ? 16 : 12 }, () => {
+    const capacity = r.count(64);
+    if (!capacity) return { capacity };
+    const power = r.number();
+    r.skip(5);
+    let battery;
+    if (ae) { battery = r.number(); r.skip(5); }
+    return { capacity, power, battery };
+  });
+  if (ae) {
+    if (systems[13].capacity) r.skip(3);
+    if (systems[12].capacity) {
+      r.bool(); save.batteryUsed = r.number(); r.int();
+    }
+    r.skip(12 + (systems[10].capacity ? 4 : 0));
+  }
+  for (const [, , w, h] of layout.rooms) {
+    r.count(100); r.skip(3 * w * h);
+    if (ae) { r.int(); r.count(4); }
+  }
+  r.skip(r.count(4096) * 3);
+  for (let i = 0; i < layout.doors; i++) {
+    if (ae) r.skip(3);
+    r.bool(); r.bool();
+    if (ae) r.skip(2);
+  }
+  if (ae) r.int();
+  if (version >= 8) r.skip(r.count(4096) * 12);
+  const weaponStart = r.pos;
+  const weapons = r.list(() => {
+    const start = r.pos, id = r.string().value, armed = r.bool();
+    if (!ae) r.int();
+    return { start, end: r.pos, id, armed };
+  }, layout.slots);
+  const weaponEnd = r.pos;
+  const drones = r.list(() => { const id = r.string().value; r.skip(7); return id; }, 16);
+  r.list(() => r.string(), 16);
+  const cargoStart = r.pos, cargo = r.list(() => r.string().value, 64), cargoEnd = r.pos;
+  Object.assign(save, { weapons, weaponStart, weaponEnd, cargo, cargoStart, cargoEnd, weaponSystem: systems[3] });
+  if (!ae) { save.canEquip = !!systems[3].capacity; return save; }
+  // At quiet beacons, replace both the loadout and its runtime modules together.
+  // Cargo remains editable during encounters.
+  r.skip(8); r.string(); r.skip(6);
+  r.skip(r.count()); r.skip(2);
+  r.list(() => {
+    if (r.int() > 0) { r.string(); r.string(); r.skip(3); }
+    r.bool();
+    if (r.bool()) { r.string(); r.string(); r.int(); }
+    r.count(3); r.bool();
+    if (r.bool()) {
+      r.list(() => {
+        r.count(4);
+        for (let slot = 0; slot < 3; slot++) {
+          if (r.int() >= 0) { r.string(); if (version >= 8) r.int(); }
+        }
+      }, 64);
+      r.skip(3);
+    }
+  });
+  r.list(() => { r.string(); r.int(); });
+  r.list(() => r.string());
+  r.skip(2); // Unknown sector value and encounter seed.
+  for (let i = 0; i < 6; i++) r.string();
+  if (version === 11) r.int();
+  r.string(); r.int(); r.skip(r.count());
+  if (r.bool()) return save;
+  r.skip(4);
+  if (r.bool()) r.skip(5);
+  r.skip(3);
+  if (r.count() > 0) return save;
+  const podExtra = { BOARDER: 9, COMBAT: 5, BEAM: 5, DEFENSE: 0, SHIELD: 1, SHIP_REPAIR: 5 };
+  for (const drone of drones) {
+    r.skip(2);
+    const type = DRONES[drone];
+    if (type === "REPAIR" || type === "BATTLE") continue;
+    if (!Object.hasOwn(podExtra, type)) return save;
+    r.skip(36 + podExtra[type]);
+  }
+  if (systems[15].capacity) r.skip(7 + 36 + 18);
+  if (systems[14].capacity) r.skip(2);
+  if (!systems[3].capacity) return save;
+  const moduleStart = r.pos;
+  if (r.count(layout.slots) !== weapons.length) invalid();
+  const modules = [];
+  for (const weapon of weapons) {
+    const start = r.pos;
+    r.skip(6); r.skip(2 * r.count()); r.skip(2 * r.count());
+    r.skip(14 + (version >= 9 ? 8 : 0));
+    if (r.count() > 0) return save;
+    modules.push(bytes.subarray(start, r.pos));
+  }
+  return Object.assign(save, { modules, moduleStart, moduleEnd: r.pos, canEquip: true });
+}
+
+function words(...values) {
+  const bytes = new Uint8Array(values.length * 4), view = new DataView(bytes.buffer);
+  values.forEach((value, i) => view.setInt32(i * 4, value, true));
+  return bytes;
+}
+function join(parts) {
+  const bytes = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
+  let pos = 0;
+  for (const part of parts) { bytes.set(part, pos); pos += part.length; }
+  return bytes;
+}
+function encodeString(text, encoding) {
+  let bytes;
+  if (encoding === "utf-8") bytes = new TextEncoder().encode(text);
+  else {
+    const decoder = new TextDecoder(encoding), map = new Map();
+    for (let i = 0; i < 256; i++) map.set(decoder.decode(Uint8Array.of(i)), i);
+    bytes = Uint8Array.from([...text], char => {
+      if (!map.has(char)) throw Error("A name uses characters outside this save’s text encoding.");
+      return map.get(char);
+    });
+  }
+  return join([words(bytes.length), bytes]);
+}
+function freshModule(version, weaponId) {
+  const anim = [0, 0, 0, 0, 1000, -1000, -1000];
+  const charge = version >= 9 ? [-1, ...anim] : [];
+  return words(0, COOLDOWN_MS[weaponId], 0, 0, 0, 0, 0, 0, 0, 0, -1, ...anim, 0, 0, 0, ...charge, -1, 0);
+}
+function exportSave(save, edits) {
+  const patches = [];
+  const replace = (start, end, data) => patches.push({ start, end, data });
+  for (const [field, value] of edits.fields) {
+    if (value === field.value) continue;
+    const data = typeof value === "string" ? encodeString(value, save.encoding) : words(value);
+    replace(field.start, field.end, data);
+    if (field === save.name) replace(save.header.start, save.header.end, data);
+  }
+  if (save.cargo && JSON.stringify(edits.cargo) !== JSON.stringify(save.cargo)) {
+    replace(save.cargoStart, save.cargoEnd, join([words(edits.cargo.length), ...edits.cargo.map(id => encodeString(id, save.encoding))]));
+  }
+  if (save.canEquip && edits.weapons.some((id, i) => id !== (save.weapons[i]?.id || ""))) {
+    const records = [], modules = [];
+    let released = 0;
+    edits.weapons.forEach((id, i) => {
+      const old = save.weapons[i];
+      if (id && id === old?.id) {
+        records.push(save.bytes.subarray(old.start, old.end));
+        if (save.modules) modules.push(save.modules[i]);
+      } else {
+        if (old?.armed) released += WEAPON_POWER[old.id] || 0;
+        if (!id) return;
+        records.push(join([encodeString(id, save.encoding), save.version === 2 ? words(0, 0) : words(0)]));
+        if (save.modules) modules.push(freshModule(save.version, id));
+      }
+    });
+    replace(save.weaponStart, save.weaponEnd, join([words(records.length), ...records]));
+    if (save.modules) replace(save.moduleStart, save.moduleEnd, join([words(modules.length), ...modules]));
+    for (const field of [save.weaponSystem.battery, save.weaponSystem.power]) {
+      if (!field || !released) continue;
+      const bars = Math.min(field.value, released);
+      if (bars > 0) {
+        replace(field.start, field.end, words(field.value - bars));
+        if (field === save.weaponSystem.battery && save.batteryUsed) {
+          replace(save.batteryUsed.start, save.batteryUsed.end, words(Math.max(0, save.batteryUsed.value - bars)));
+        }
+      }
+      released -= bars;
+    }
+  }
+  const parts = [];
+  let pos = 0;
+  for (const p of patches.sort((a, b) => a.start - b.start)) {
+    if (p.start < pos) invalid();
+    parts.push(save.bytes.subarray(pos, p.start), p.data); pos = p.end;
+  }
+  parts.push(save.bytes.subarray(pos));
+  return join(parts);
+}
+</script><script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const make = (tag, text) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+const raceNames = { energy: "Zoltan", rock: "Rockman", anaerobic: "Lanius", engi: "Engi" };
+let current, edits, loadId = 0;
+const form = $("editor");
+
+function drawPlan(layout) {
+  const canvas = $("plan"), g = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  g.clearRect(0, 0, w, h);
+  if (!layout) return;
+  const rooms = layout.rooms;
+  const left = Math.min(...rooms.map(r => r[0])), top = Math.min(...rooms.map(r => r[1]));
+  const width = Math.max(...rooms.map(r => r[0]+r[2])) - left;
+  const height = Math.max(...rooms.map(r => r[1]+r[3])) - top;
+  const unit = Math.min((w-130)/width, (h-60)/height);
+  const x0 = (w - unit * width)/2, y0 = (h - unit * height)/2;
+  g.strokeStyle = "#50635b"; g.setLineDash([5,9]);
+  g.beginPath(); g.moveTo(30,h/2); g.lineTo(w-30,h/2); g.stroke(); g.setLineDash([]);
+  rooms.forEach(([x,y,rw,rh]) => {
+    const px = x0+(x-left)*unit, py = y0+(y-top)*unit;
+    g.fillStyle = "#30483e"; g.fillRect(px,py,rw*unit,rh*unit);
+    g.strokeStyle = "#aec99a"; g.lineWidth = 2;
+    g.strokeRect(px+1.5,py+1.5,rw*unit-3,rh*unit-3);
+    g.fillStyle = "#729472";
+    for (let col=0;col<rw;col++) for (let row=0;row<rh;row++)
+      g.fillRect(px+(col+.5)*unit-1,py+(row+.5)*unit-1,2,2);
+  });
+  g.strokeStyle = "#c4e798";
+  for (const dx of [-1,1]) for (const dy of [-1,1]) {
+    const x=w/2+dx*(width*unit/2+14), y=h/2+dy*(height*unit/2+12);
+    g.beginPath(); g.moveTo(x-9*dx,y); g.lineTo(x,y); g.lineTo(x,y-9*dy); g.stroke();
+  }
+}
+
+let fieldId = 0;
+function field(parent, label, control, wide = false) {
+  const wrap = make("div"), caption = make("label", label);
+  control.id = "field-" + (++fieldId); caption.htmlFor = control.id;
+  wrap.className = wide ? "field wide" : "field"; wrap.append(caption, control); parent.append(wrap);
+}
+function input(parent, title, info, min, max) {
+  const el = make("input"), numeric = typeof info.value === "number";
+  el.type = numeric ? "number" : "text"; el.required = true;
+  if (numeric) { el.min = Math.min(info.value, min); el.max = Math.max(info.value, max); el.step = 1; }
+  else { el.maxLength = Math.max(info.value.length, 32); }
+  el.value = info.value;
+  el.addEventListener("input", () => {
+    const value = numeric ? el.valueAsNumber : el.value;
+    el.setCustomValidity(!numeric && !value.trim() ? "Enter a name." : "");
+    edits.fields.set(info, value);
+  });
+  field(parent, title, el, !numeric);
+}
+function loadoutField(parent, title, id, onChange, catalog, locked = false) {
+  const el = make("select");
+  el.add(new Option("Empty", ""));
+  if (id && !Object.hasOwn(catalog, id)) el.add(new Option(id, id));
+  Object.entries(catalog).sort((a,b) => a[1].localeCompare(b[1]))
+    .forEach(([key, name]) => el.add(new Option(name, key)));
+  el.value = id; el.disabled = locked; el.addEventListener("change", () => onChange(el.value));
+  field(parent, title, el);
+}
+function render(save) {
+  edits = { fields: new Map(), weapons: [], cargo: [...(save.cargo || [])] };
+  const ship = $("ship-fields"), roster = $("roster"), mounts = $("mounts"), hold = $("hold");
+  for (const el of [ship,roster,mounts,hold]) el.replaceChildren();
+  input(ship, "Ship name", save.name);
+  RESOURCES.forEach((name, i) => input(ship, name, save.resources[i], 0, 65535));
+  input(ship, "Reactor capacity", save.reactor, save.reactor.value, 25);
+  for (const c of save.crew.filter(c => c.player && !c.drone)) {
+    const row = make("details"), summary = make("summary", c.name.value);
+    row.className = "crew-row";
+    const race = make("span", raceNames[c.race] || c.race.charAt(0).toUpperCase()+c.race.slice(1));
+    race.className = "crew-info"; summary.append(race); row.append(summary);
+    const grid = make("div"); grid.className = "grid"; row.append(grid);
+    input(grid, "Crew name", c.name);
+    input(grid, "Health", c.hp, 0, HEALTH[c.race] || 100);
+    const caps = save.version > 2 && c.race === "human" ? [26,26,100,116,32,14] : [30,30,110,130,36,16];
+    SKILLS.forEach((name, i) => input(grid, name+" XP", c.skills[i], 0, caps[i]));
+    roster.append(row);
+  }
+  if (!roster.children.length) roster.append(make("p","No player crew aboard this ship."));
+  const layout = LAYOUTS[save.id];
+  drawPlan(layout); $("plan-label").textContent = layout ? save.name.value+" · Deck plan" : "Unknown deck plan";
+  $("weapon-hint").textContent = !layout ? "Weapon editing requires a recognized vanilla ship layout." :
+    save.canEquip ? "Replaced weapons start unpowered. Use cargo to carry spares." :
+    "Use cargo to change weapons, then equip them in FTL. Direct mount editing requires an idle weapons system at a clear beacon.";
+  if (!save.weapons) return;
+  const catalog = save.dlc ? { ...WEAPONS, ...AE_WEAPONS } : WEAPONS;
+  for (let i=0; i<layout.slots; i++) {
+    const id = save.weapons[i]?.id || "";
+    edits.weapons.push(id);
+    loadoutField(mounts, "Mount "+(i+1), id, value => edits.weapons[i] = value, catalog, !save.canEquip);
+  }
+  const grid = make("div"); grid.className = "grid"; hold.append(make("h3","Cargo"),grid);
+  for (let i=0;i<Math.max(4,save.cargo.length);i++) {
+    loadoutField(grid, "Cargo "+(i+1), save.cargo[i] || "", value => edits.cargo[i] = value, catalog);
+  }
+}
+async function openFile(file) {
+  if (!file) return;
+  const serial = ++loadId;
+  current = undefined; form.hidden = true; $("result").textContent = "";
+  $("status").className = ""; $("status").textContent = "Reading save…";
+  $("filename").textContent = file.name;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (serial !== loadId) return;
+    const save = parseSave(bytes);
+    render(save); current = save; form.hidden = false;
+    $("filehint").textContent = save.name.value+" · Sector "+save.sector+" · Save format "+save.version;
+    $("open-label").textContent = "Choose another save";
+    $("status").textContent = "Loaded "+file.name+". Download a copy to keep your edits.";
+  } catch (error) {
+    if (serial !== loadId) return;
+    $("status").className = "error"; $("status").textContent = error.message;
+    $("filehint").textContent = "Choose a supported FTL continue.sav to edit.";
+    drawPlan(); $("plan-label").textContent = "No ship loaded";
+  }
+}
+$("file").addEventListener("change", e => { openFile(e.target.files[0]); e.target.value = ""; });
+for (const name of ["dragover","dragleave","drop"]) $("drop").addEventListener(name,e => {
+  e.preventDefault(); $("drop").classList.toggle("dragging",name==="dragover");
+  if (name==="drop") openFile(e.dataTransfer.files[0]);
+});
+form.addEventListener("input", () => { $("result").textContent = ""; });
+form.addEventListener("invalid", e => { const row = e.target.closest("details"); if (row) row.open = true; },true);
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (!current) return;
+  const result = $("result");
+  try {
+    const bytes = exportSave(current, { ...edits, cargo: edits.cargo.filter(Boolean) });
+    parseSave(bytes,current.encoding);
+    const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
+    const link = make("a"); link.href = url; link.download = "continue.sav";
+    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    result.className = ""; result.textContent = "Exported continue.sav";
+  } catch (error) { result.className = "error"; result.textContent = error.message; }
+});
+drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
+</script>
 </body>
 </html>
