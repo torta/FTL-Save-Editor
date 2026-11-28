@@ -53,7 +53,7 @@ dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;
 .dragging{outline:2px dashed var(--accent);outline-offset:-5px}
 @media(max-width:650px){.bar,main{padding-left:18px;padding-right:18px}.bar{height:58px}.intro{margin:35px 0 20px}.hangar{grid-template-columns:1fr}.filebox{padding:24px}figure{border-left:0;border-top:1px solid var(--line)}canvas{max-height:150px}.graph{min-height:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.scrap{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:440px}.recruit{margin-top:14px;max-width:360px}.grid p{color:var(--muted)}
+.recruit{margin-top:14px;max-width:360px}.grid p{color:var(--muted)}
 
 [hidden]{display:none!important}
 :root{--control:#202c30;--bar-height:66px}
@@ -97,7 +97,7 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
   .panel h2{font-size:23px}.panel{padding-top:18px}.recruit{max-width:none}
 }
 .mobile-state{display:none}
-@media(max-width:400px){.scrap{width:100%;gap:10px}.field{min-width:0}.tabs{justify-content:space-between;gap:4px}}
+@media(max-width:400px){.field{min-width:0}.tabs{justify-content:space-between;gap:4px}}
 
 body.loaded .hangar{grid-template-columns:minmax(0,1fr)}
 body.loaded .hangar figure{display:none}
@@ -106,7 +106,6 @@ body.loaded .hangar figure{display:none}
 .system-count,.slot-meta,.room-meta,.crew-skills{color:var(--muted);font-size:13px}
 .ship-console{margin-bottom:24px}
 #stats{grid-template-columns:repeat(7,minmax(0,1fr))}
-#stats .scrap{display:contents}
 .room-workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:12px}
 .room-map{min-width:0;align-content:center;padding:20px 12px;border:1px solid var(--line);border-radius:8px;background-color:#172123}
 .ship-map-stage{position:relative;width:100%;max-width:650px}
@@ -208,6 +207,47 @@ body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
   .appearance .secondary{min-height:40px}
   .room .game-art{width:min(100%,18px);height:16px}
 }
+
+#ship-fields{grid-template-columns:1.4fr 1fr minmax(190px,1fr)}
+#stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.number-control{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:3px}
+.number-control button{padding:4px;font-size:16px}
+.number-control select{padding-inline:6px 21px;background-position:right 6px center;background-size:9px}
+@media(forced-colors:active){.number-control select{padding-inline:6px}}
+.field-button{position:relative;text-align:left;padding-right:32px;overflow-wrap:anywhere}
+.field-button::after{content:"›";position:absolute;right:12px;top:50%;translate:0 -50%;color:var(--accent)}
+.field-button[aria-haspopup=dialog]{font-weight:500}
+.difficulty{border:0;margin:0;padding:0;min-width:0}
+.difficulty legend{font-size:13px;color:#c4cecb;margin-bottom:5px;padding:0}
+.segmented{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.segmented label{flex:1;position:relative}
+.segmented label+label{border-left:1px solid var(--line)}
+.segmented input{position:absolute;opacity:0;width:1px;height:1px}
+.segmented span{display:grid;place-items:center;min-height:42px;padding:3px 8px;cursor:pointer;font-size:13px}
+.segmented input:checked+span{background:var(--accent);color:#292419;font-weight:650}
+.segmented input:focus-visible+span{outline:2px solid currentColor;outline-offset:-4px}
+.room-workbench{grid-template-areas:"map picker" "map inspector";grid-template-rows:auto 1fr}
+.room-map{grid-area:map}
+.room-selector{grid-area:picker}
+.room-inspector{grid-area:inspector}
+.room-inspector h4{font-size:16px;margin:0}
+.room-inspector .field{min-width:0}
+.picker-group{font-size:13px;color:var(--accent);padding:8px 4px 2px}
+.picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.picker-footer p{color:var(--muted);font-size:13px}
+.dialog-body .review-list{max-height:330px;overflow:auto}
+#cargo-title{scroll-margin-top:calc(var(--bar-height) + 10px)}
+.artwork-settings{margin:12px 0;font-size:13px;color:var(--muted)}
+.artwork-settings summary{width:max-content;max-width:100%;padding:7px 0}
+body.loaded .artwork-settings{margin:2px 0}
+.recruit{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.room-meta+.secondary{justify-self:start}
+@media(max-width:980px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+  .room-workbench{grid-template-areas:"picker" "map" "inspector";grid-template-rows:auto auto auto}
+  #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ship-fields{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -226,12 +266,15 @@ body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
     </div>
     <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="Ship layout"></canvas></div><figcaption><span id="plan-label">Kestrel A</span><span>TOP VIEW</span></figcaption></figure>
   </section>
-  <div class="appearance">
+  <details class="artwork-settings" id="artwork-settings" open>
+    <summary>FTL artwork</summary>
+    <div class="appearance">
     <input class="hidden-file" type="file" id="art-packs" accept=".dat" multiple aria-describedby="art-status">
     <label class="secondary" for="art-packs" id="art-label">Load FTL artwork</label>
     <button class="text-button" id="art-clear" type="button" hidden>Remove artwork</button>
     <p id="art-status" role="status">Choose ftl.dat, or data.dat and resource.dat, from your FTL installation.</p>
-  </div>
+    </div>
+  </details>
   <p id="status" role="status" aria-live="polite"></p>
   <p id="feedback" role="status"></p>
   <form id="editor" hidden>
@@ -244,6 +287,7 @@ body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
       <section class="ship-console" aria-labelledby="layout-title">
         <div class="section-head"><h3 id="layout-title">Ship systems and rooms</h3><p class="system-count" id="system-hint"></p></div>
         <div class="room-workbench" id="room-workbench">
+          <div class="room-selector" id="room-selector"></div>
           <div class="graph room-map">
             <div class="ship-map-stage" id="ship-map-stage">
               <div class="room-hull" id="room-hull" aria-hidden="true"></div>
@@ -263,7 +307,7 @@ body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
       <h3>Weapons</h3><div id="mounts" class="grid"></div>
       <h3>Drones</h3><div id="drones" class="grid"></div>
       <h3>Augmentations</h3><div id="augments" class="grid"></div>
-      <h3>Cargo hold</h3><div id="cargo" class="grid"></div></section>
+      <h3 id="cargo-title" tabindex="-1">Cargo hold</h3><div id="cargo" class="grid"></div></section>
   </form>
   <details class="location"><summary>Where can I find my save?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep a backup of the original file.</p></details>
 </main>
@@ -1798,22 +1842,78 @@ function edit(change,control) {
       document.querySelector('[role="tab"][aria-selected="true"]')).focus({preventScroll:true});
   }
 }
-function quantity(parent,title,obj,key,min,max) {
-  return choice(parent,title,obj[key],pairs(range(min,max)),v=>obj[key]=Number(v));
+function secondaryButton(title,action) {
+  const button=make("button",title);
+  button.type="button";button.className="secondary";button.onclick=action;
+  return button;
 }
-function scrapField(parent,ship) {
-  const wrap=make("div"),amount=make("div");
-  wrap.className="scrap";parent.append(wrap);
-  const bands=range(0,99).map(i=>[i,(i*100)+"–"+(i*100+99)]);
-  const currentBand=Math.floor(ship.scrap/100);
-  if(currentBand>99) bands.push([currentBand,(currentBand*100)+"–"+(currentBand*100+99)]);
-  function amounts(band) {
-    amount.replaceChildren();quantity(amount,"Scrap",ship,"scrap",band*100,band*100+99);
-  }
-  choice(wrap,"Scrap range",currentBand,bands,v=>{
-    const band=Number(v);ship.scrap=band*100+(ship.scrap%100);amounts(band);
+function fieldButton(parent,title,value,onClick,disabled=false) {
+  const field=make("div"),label=make("label",title),button=secondaryButton("",onClick);
+  const selected=make("span",value);
+  field.className="field";button.classList.add("field-button");button.disabled=disabled;
+  button.id="choice-"+(++nextId);button.dataset.focusKey=title;label.htmlFor=button.id;
+  selected.id=button.id+"-value";
+  button.setAttribute("aria-haspopup","dialog");
+  button.setAttribute("aria-describedby",selected.id);
+  button.append(selected);field.append(label,button);parent.append(field);
+  return button;
+}
+function numberChoice(parent,title,value,min,max,change,unit="") {
+  const select=choice(parent,title,value,range(min,max).map(n=>[n,n+unit]),v=>{
+    change(Number(v));sync();
   });
-  wrap.append(amount);amounts(currentBand);
+  const controls=make("div"),decrease=step(-1,"−","Decrease "),increase=step(1,"+","Increase ");
+  controls.className="number-control";
+  select.before(controls);controls.append(decrease,select,increase);
+  function step(delta,text,label) {
+    const button=secondaryButton(text,()=>{
+      const next=Math.min(max,Math.max(min,Number(select.value)+delta));
+      select.value=String(next);
+      edit(()=>{change(next);sync();},button);
+      if(button.isConnected && button.disabled) select.focus({preventScroll:true});
+    });
+    button.dataset.focusKey=label+title;button.setAttribute("aria-label",label+title);
+    return button;
+  }
+  function sync() {
+    const current=Number(select.value);
+    decrease.disabled=current<=min || max<min;
+    increase.disabled=current>=max || max<min;
+  }
+  sync();
+}
+function quantity(parent,title,obj,key,min,max) {
+  numberChoice(parent,title,obj[key],min,max,value=>obj[key]=value);
+}
+function scrapField(parent,value,change,max=Math.min(2147483647,Math.max(9999,Math.floor(value/100)*100+99))) {
+  const trigger=fieldButton(parent,"Scrap",String(value),()=>searchDialog({
+    title:"Scrap",trigger,current:String(value),label:"Find an amount",inputMode:"numeric",
+    options:query=>{
+      if(query) {
+        const n=Number(query);
+        return /^\d+$/.test(query) && n<=max?[[String(n),String(n)]]:[];
+      }
+      return [...new Set([value-1,value,value+1,0,100,500,1000,max])]
+        .filter(n=>n>=0 && n<=max).sort((a,b)=>a-b).map(n=>[String(n),String(n)]);
+    },
+    emptyMessage:"Choose a whole number from 0 to "+max+".",
+    onChoose:id=>{
+      value=Number(id);change(value);trigger.firstElementChild.textContent=id;
+    },
+    hint:"Type an amount, then select it or press Enter."
+  }));
+}
+function difficultyChoices(parent,m) {
+  const field=make("fieldset"),legend=make("legend","Difficulty"),options=make("div");
+  field.className="difficulty";options.className="segmented";
+  const labels=m.format>2?["Easy","Normal","Hard"]:["Easy","Normal"];
+  labels.forEach((title,i)=>{
+    const label=make("label"),input=make("input");
+    input.type="radio";input.name="difficulty";input.value=String(i);input.checked=m.run.difficulty===i;
+    input.onchange=()=>{if(input.checked) edit(()=>m.run.difficulty=i,input);};
+    label.append(input,make("span",title));options.append(label);
+  });
+  field.append(legend,options);parent.append(field);
 }
 function itemOptions(kind,current,list=[]) {
   const options=[["","Empty"]];
@@ -1830,7 +1930,7 @@ const skillLevel=(version,race,key,value)=>Math.max(0,Math.min(2,Math.floor(valu
 const playableCrew=ship=>ship.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
 const resourceKeys=["hull","fuel","droneParts","missiles","scrap","reactor"];
 const resourceLabels=["Hull","Fuel","Drone parts","Missiles","Scrap","Reactor"];
-function saveSummary() {
+function saveSummary(model=session.model) {
   const fields=new Map();
   const put=(key,label,value,identity=value)=>fields.set(key,{label,value:String(value),identity});
   function list(label,items) {
@@ -1844,7 +1944,7 @@ function saveSummary() {
     });
     put("crew"+i,"Crew "+(i+1),[name,SPECIES[race] || "Crew member",health+" HP",...ratings].join(" · "));
   }
-  if(!session.model) {
+  if(!model) {
     const save=parseSave(currentBytes,session.save.encoding);
     put("name","Ship name",save.name.value);
     save.resources.forEach((f,i)=>put(resourceKeys[i],resourceLabels[i],f.value));
@@ -1853,7 +1953,7 @@ function saveSummary() {
     list("Weapon",save.weapons?.map(w=>w.id) || []);list("Cargo",save.cargo || []);
     return fields;
   }
-  const m=session.model,s=m.playerShip;
+  const m=model,s=m.playerShip;
   put("ship","Ship model",shipLabel(s.blueprint));put("name","Ship name",s.name);
   put("difficulty","Difficulty",["Easy","Normal","Hard"][m.run.difficulty] ?? m.run.difficulty);
   resourceKeys.forEach((key,i)=>put(key,resourceLabels[i],s[key]));
@@ -1890,67 +1990,142 @@ node("close-dialog").onclick=()=>node("editor-dialog").close();
 node("editor-dialog").onclose=()=>{
   if(dialogTrigger?.isConnected) dialogTrigger.focus({preventScroll:true});
 };
-node("review").onclick=()=>{
-  const body=openDialog("Review changes",node("review")), list=make("ul");
-  list.className="review-list";
-  body.append(make("p",hasDownloaded?"Compared with your last downloaded copy.":"Compared with the file you opened."),list);
-  for(const change of changes) {
+function showEditorDialog() {
+  const dialog=node("editor-dialog");
+  if(!dialog.open) dialog.showModal();
+}
+function changeList(differences) {
+  const list=make("ul");list.className="review-list";
+  for(const {label,before,after} of differences) {
     const row=make("li");
-    row.append(make("strong",change.label),make("span",change.before+" → "+change.after));list.append(row);
+    row.append(make("strong",label),make("span",before+" → "+after));list.append(row);
   }
-  node("editor-dialog").showModal();
+  return list;
+}
+node("review").onclick=()=>{
+  const body=openDialog("Review changes",node("review"));
+  body.append(make("p",hasDownloaded?"Compared with your last downloaded copy.":"Compared with the file you opened."),changeList(changes));
+  showEditorDialog();
 };
-function itemSlot(parent,title,current,options,change,{disabled=false,move,moveDisabled=false}={}) {
-  const button=make("button");
-  button.type="button";button.className="slot";button.dataset.focusKey=title;button.disabled=disabled;
-  const power=ITEMS[current]?.power, caption=make("span",title+(power!==undefined?" · "+power+" power":""));
-  caption.className="slot-meta";
-  button.append(artCanvas("item",current,80,48,"item-art"),caption,make("strong",itemName(current)));parent.append(button);
-  button.onclick=()=>{
-    const body=openDialog(title,button), label=make("label","Search items"), search=make("input");
-    const field=make("div"), list=make("ul"), empty=make("p","No matching items.");
-    field.className="field";search.type="search";search.id="item-search";label.htmlFor=search.id;
-    list.className="item-list";field.append(label,search);body.append(field,list,empty);
-    function apply(action) {
-      node("editor-dialog").close();
-      button.focus({preventScroll:true});
-      edit(action,button);
-    }
-    for(const [id,name] of options) {
-      const row=make("li"), option=make("button");
-      option.type="button";option.className="secondary";
-      const nameLabel=make("span",name);nameLabel.className="item-title";
-      option.append(artCanvas("item",id,56,32,"item-art"),nameLabel);
-      if(ITEMS[id]?.power!==undefined) {
-        const power=make("span",ITEMS[id].power+" power");power.className="item-power";option.append(power);
+function applyDialogEdit(trigger,action) {
+  node("editor-dialog").close();
+  trigger.focus({preventScroll:true});
+  edit(action,trigger);
+}
+function searchDialog({title,trigger,current,label,options,onChoose,decorate,footer,handleChoice,emptyMessage="No matches.",inputMode,hint}) {
+  const body=openDialog(title,trigger),field=make("div"),caption=make("label",label),search=make("input");
+  const list=make("ul"),empty=make("p",emptyMessage);
+  field.className="field";search.type="search";search.id="picker-search";caption.htmlFor=search.id;
+  if(inputMode) search.inputMode=inputMode;
+  field.append(caption,search);list.className="item-list";body.append(field);
+  if(hint) {
+    const description=make("p",hint);description.className="room-meta";body.append(description);
+  }
+  body.append(list,empty);
+  if(footer) body.append(footer);
+  function results() {
+    const query=search.value.trim().toLowerCase();
+    const matches=typeof options==="function"?options(query):options.filter(([,name,group])=>
+      (name+" "+(group || "")).toLowerCase().includes(query));
+    list.replaceChildren();
+    let previousGroup;
+    for(const [id,name,group] of matches) {
+      if(group && previousGroup!==group) {
+        const heading=make("li",group);heading.className="picker-group";list.append(heading);
       }
+      previousGroup=group;
+      const row=make("li"),option=secondaryButton("",()=>{
+        if(id===current) node("editor-dialog").close();
+        else if(handleChoice) handleChoice(id);
+        else applyDialogEdit(trigger,()=>onChoose(id));
+      });
+      const text=make("span",name);text.className="item-title";option.append(text);
+      if(decorate) decorate(option,id);
       if(id===current) option.setAttribute("aria-current","true");
-      option.onclick=()=>{if(id===current) node("editor-dialog").close();else apply(()=>change(id));};
       row.append(option);list.append(row);
     }
-    function filter() {
-      const query=search.value.trim().toLowerCase();
-      [...list.children].forEach((row,i)=>{row.hidden=!options[i][1].toLowerCase().includes(query);});
-      empty.hidden=[...list.children].some(row=>!row.hidden);
+    empty.hidden=matches.length>0;
+  }
+  search.oninput=results;
+  search.onkeydown=e=>{
+    if(e.key==="Escape") {
+      e.preventDefault();node("editor-dialog").close();
+    } else if(e.key==="ArrowDown" || e.key==="ArrowUp") {
+      e.preventDefault();
+      const choices=[...list.querySelectorAll("button")];
+      (e.key==="ArrowDown"?choices[0]:choices.at(-1))?.focus();
+    } else if(e.key==="Enter" && search.value.trim()) {
+      e.preventDefault();list.querySelector("button")?.click();
     }
-    search.oninput=filter;
-    search.onkeydown=e=>{
-      if(e.key==="Escape") {
-        e.preventDefault();
-        node("editor-dialog").close();
-      } else if(e.key==="ArrowDown") {
-        e.preventDefault();
-        list.querySelector("li:not([hidden]) button")?.focus();
-      }
-    };
-    filter();
-    if(move) {
-      const action=make("button",moveDisabled?"Cargo is full":"Move to cargo");
-      action.type="button";action.className="secondary";action.disabled=moveDisabled;
-      action.onclick=()=>apply(move);body.append(action);
-    }
-    node("editor-dialog").showModal();search.focus();
   };
+  list.onkeydown=e=>{
+    const step={ArrowDown:1,ArrowUp:-1}[e.key];
+    if(!step) return;
+    const choices=[...list.querySelectorAll("button")],index=choices.indexOf(document.activeElement);
+    if(index<0) return;
+    e.preventDefault();
+    (choices[index+step] || search).focus();
+  };
+  results();showEditorDialog();search.focus();
+}
+function itemSlot(parent,title,current,options,change,{disabled=false,move,moveDisabled=false,disabledReason}={}) {
+  const button=make("button");
+  button.type="button";button.className="slot";button.dataset.focusKey=title;button.disabled=disabled;
+  const required=ITEMS[current]?.power, caption=make("span",title+(required!==undefined?" · "+required+" power":""));
+  caption.className="slot-meta";
+  button.append(artCanvas("item",current,80,48,"item-art"),caption,make("strong",itemName(current)));
+  if(disabledReason) {
+    const reason=make("span",disabledReason);reason.className="slot-meta";button.append(reason);
+  }
+  parent.append(button);
+  button.onclick=()=>{
+    let footer;
+    if(move && !moveDisabled) footer=secondaryButton("Move to cargo",()=>applyDialogEdit(button,move));
+    if(move && moveDisabled) {
+      footer=make("div");footer.className="picker-footer";
+      footer.append(make("p","Cargo is full."),secondaryButton("Open cargo",()=>{
+        dialogTrigger=undefined;
+        node("editor-dialog").close();
+        node("cargo-title").focus();
+      }));
+    }
+    searchDialog({title,trigger:button,current,label:"Search items",options,onChoose:change,footer,
+      decorate(option,id) {
+        option.prepend(artCanvas("item",id,56,32,"item-art"));
+        if(ITEMS[id]?.power!==undefined) {
+          const power=make("span",ITEMS[id].power+" power");power.className="item-power";option.append(power);
+        }
+      }
+    });
+  };
+}
+function shipModelField(parent,m,options,disabled) {
+  const current=m.playerShip.blueprint;
+  const trigger=fieldButton(parent,"Ship model",shipLabel(current),pick,disabled);
+  function pick() {
+    searchDialog({title:"Choose ship model",trigger,current,label:"Search ships",options,handleChoice:preview});
+  }
+  function preview(id) {
+    const next=structuredClone(m);
+    try {
+      refit(next,id);
+      runCodec(session.save,next,session.strings);
+    } catch(error) {
+      openDialog("Refit unavailable",trigger).append(make("p",error.message),secondaryButton("Back to ships",pick));
+      return;
+    }
+    const body=openDialog("Preview refit",trigger), actions=make("div");
+    actions.className="picker-footer";
+    const back=secondaryButton("Back to ships",pick);
+    const apply=secondaryButton("Apply refit",()=>applyDialogEdit(trigger,()=>{
+      session.model=next;render();
+    }));
+    apply.className="button";
+    actions.append(back,apply);
+    body.append(make("p","Your crew, cargo, fuel, missiles, drone parts, and scrap carry over."),
+      changeList(diffSummary(saveSummary(m),saveSummary(next))),actions);
+    back.focus();
+  }
 }
 function replaceItem(list,index,id) {
   if(id) list[Math.min(index,list.length)]={blueprint:id};
@@ -1971,14 +2146,17 @@ function renderRoster(m) {
       const hp=make("span",c.health+" HP");hp.className="crew-health";head.append(hp);
       const skills=Object.entries(SKILL_NAMES).map(([key,label])=>[label,skillLevel(m.format,c.species,key,c.skills[key])]);
       const best=Math.max(...skills.map(([,level])=>level));
-      const summary=make("span",best?skillLabel[best]+" · "+skills.filter(([,level])=>level===best).map(([label])=>label).join(", "):"No trained skills");
+      const topSkills=skills.filter(([,level])=>level===best).map(([label])=>label);
+      const summary=make("span",!best?"No trained skills":topSkills.length===skills.length?
+        topSkills.length+"/"+skills.length+" "+skillLabel[best].toLowerCase()+" skills":
+        skillLabel[best]+" · "+topSkills.join(", "));
       summary.className="crew-skills";head.append(summary);
     }
     function contents() {
       grid.replaceChildren();brief();
       choice(grid,"Name",c.name,pairs(names),v=>{c.name=v;contents();});
       choice(grid,"Species",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
-      choice(grid,"Health",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);brief();});
+      numberChoice(grid,"Health",c.health,1,HEALTH[c.species]||100,v=>{c.health=v;brief();});
       for(const [k,label] of Object.entries(SKILL_NAMES)) {
         const step=skillStep(m.format,c.species,k),level=skillLevel(m.format,c.species,k,c.skills[k]);
         choice(grid,label,level,skillOptions,v=>{c.skills[k]=Number(v)*step;brief();});
@@ -1988,7 +2166,13 @@ function renderRoster(m) {
   }
   if(playable.length<8 && SHIPS[ship.blueprint] && peaceful(m)) {
     const grid=make("div");grid.className="grid recruit";root.append(grid);
-    choice(grid,"Hire crew","",[["","Choose a species"],...raceOptions],id=>{if(id){hireCrew(m,id);render();}});
+    const hire=secondaryButton("Hire crew",()=>edit(()=>{
+      hireCrew(m,species.value);render();
+    },hire));
+    const species=choice(grid,"Recruit species","",[["","Choose a species"],...raceOptions],()=>{});
+    hire.disabled=true;hire.dataset.focusKey="Hire crew";
+    species.onchange=()=>{hire.disabled=!species.value;};
+    grid.append(hire);
   }
 }
 const shipSpec=id=>SHIPS[id] || (["PLAYER_SHIP_EASY","PLAYER_SHIP_TUTORIAL"].includes(id)?SHIPS.PLAYER_SHIP_HARD:null);
@@ -2053,7 +2237,7 @@ function renderRooms(m,spec) {
     const breaches=roomBreaches(ship,i,spec);
     const damaged=ship.systems[installed]?.damagedBars || 0;
     const warning=[fires?fires+(fires===1?" fire":" fires"):"",breaches.length?breaches.length+(breaches.length===1?" breach":" breaches"):"",damaged?damaged+" damaged bars":""].filter(Boolean).join(" · ");
-    return {geometry,installed,candidates,label,warning};
+    return {geometry,installed,candidates,label,warning,hasAvailable:add.some(key=>keys.includes(key))};
   });
   if(layoutSelection!==ship.blueprint) {
     layoutSelection=ship.blueprint;
@@ -2062,14 +2246,38 @@ function renderRooms(m,spec) {
   node("system-hint").textContent=spec?used+"/8 main systems"+(idle?"":" · Refit at a clear beacon"):"System locations are unavailable for this layout.";
   node("room-workbench").hidden=false;
   const map=node("blueprint"),tools=node("room-tools"),inspector=node("room-inspector");
-  map.replaceChildren();tools.replaceChildren();
+  const selector=node("room-selector");
+  map.replaceChildren();tools.replaceChildren();selector.replaceChildren();
   const [left,top]=positionShipOnMap(ship);
+  const roomLabel=(room,i)=>(room.label || "Room "+(i+1))+(room.label && !room.installed?" (empty)":"");
+  const picker=choice(selector,"Room or system",selectedRoom,rooms.map((room,i)=>[i,roomLabel(room,i)]),()=>{});
+  picker.onchange=()=>selectRoom(Number(picker.value));
   function selectRoom(index) {
-    selectedRoom=index;
-    [...map.children].forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+    selectedRoom=index;picker.value=String(index);
+    [...map.children].forEach((button,i)=>{
+      const active=i===index;
+      button.setAttribute("aria-pressed",String(active));button.tabIndex=active?0:-1;
+    });
     inspect();
   }
-  const roomLabel=(room,i)=>(room.label || "Room "+(i+1))+(room.label && !room.installed?" (empty)":"");
+  const centers=rooms.map(({geometry:[x,y,w,h]})=>[x+w/2,y+h/2]);
+  map.onkeydown=e=>{
+    const direction={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+    if(!direction && e.key!=="Home" && e.key!=="End") return;
+    e.preventDefault();
+    let target=e.key==="Home"?0:rooms.length-1;
+    if(direction) {
+      const [x,y]=centers[selectedRoom], [dx,dy]=direction;
+      let nearest=Infinity;
+      target=selectedRoom;
+      centers.forEach(([cx,cy],i)=>{
+        const along=(cx-x)*dx+(cy-y)*dy;
+        const across=Math.abs((cx-x)*dy-(cy-y)*dx),score=along+2*across;
+        if(along>0 && score<nearest) {nearest=score;target=i;}
+      });
+    }
+    selectRoom(target);map.children[target].focus();
+  };
   rooms.forEach((room,i)=>{
     const [x,y,w,h]=room.geometry, button=make("button");
     const symbol=make("span",roomSymbols[room.installed] || String(i+1));symbol.className="room-symbol";
@@ -2097,21 +2305,19 @@ function renderRooms(m,spec) {
   }
   function inspect() {
     const i=selectedRoom,info=rooms[i],room=ship.rooms[i],key=info.installed;
-    inspector.replaceChildren();
-    const picker=choice(inspector,"Room or system",i,rooms.map((r,j)=>[j,roomLabel(r,j)]),()=>{});
-    picker.onchange=()=>{
-      selectRoom(Number(picker.value));
-      inspector.querySelector("select").focus({preventScroll:true});
-    };
+    inspector.replaceChildren(make("h4",roomLabel(info,i)));
     if(info.warning) {
       const warning=make("p",info.warning);warning.className="room-meta";inspector.append(warning);
     }
     const controls=make("div");controls.className="room-controls";inspector.append(controls);
     if(key) {
       const system=ship.systems[key], min=Math.max(1,(PASSIVE.has(key)?0:system.power||0)+(system.batteryPower||0)+(system.damagedBars||0));
-      choice(controls,"System level",system.capacity,pairs(range(min,SYSTEM_MAX[key] || system.capacity)),v=>setSystemLevel(ship,key,Number(v)));
-      if(remove.includes(key) && idle)
-        choice(controls,"Installed system",key,[[key,SYSTEM_NAMES[key]],["remove","Remove "+SYSTEM_NAMES[key]]],v=>{if(v==="remove") changeLoadout(key,false);});
+      numberChoice(controls,"System level",system.capacity,min,SYSTEM_MAX[key] || system.capacity,v=>setSystemLevel(ship,key,v));
+      if(remove.includes(key) && idle) {
+        const title="Remove "+SYSTEM_NAMES[key];
+        const button=secondaryButton(title,()=>edit(()=>changeLoadout(key,false),button));
+        button.dataset.focusKey=title;controls.append(button);
+      }
       if(system.damagedBars>0) action(controls,"Repair "+SYSTEM_NAMES[key],()=>repairSystem(key,system));
     }
     if(info.candidates.length && idle) {
@@ -2119,9 +2325,26 @@ function renderRooms(m,spec) {
         const other=medicalPartner(k);
         return [k,SYSTEM_NAMES[k]+(MEDICAL_SYSTEMS.has(k) && ship.systems[other]?.capacity?" (replaces "+SYSTEM_NAMES[other]+")":"")];
       });
-      choice(controls,"Install system","",[["","Choose a system"],...candidates],v=>changeLoadout(v,true));
+      const button=secondaryButton("Install system",()=>edit(()=>changeLoadout(system.value,true),button));
+      const system=choice(controls,"System to install","",[["","Choose a system"],...candidates],()=>{});
+      button.disabled=true;button.dataset.focusKey="Install system";
+      system.onchange=()=>{button.disabled=!system.value;};
+      controls.append(button);
+    } else if(info.hasAvailable && !key) {
+      const reason=make("p",idle?"All 8 main system slots are occupied.":"Save at a clear beacon to install a system.");
+      reason.className="room-meta";controls.append(reason);
+      if(idle && remove.some(k=>rooms.some(room=>room.installed===k && !PASSIVE.has(k)))) {
+        const removable=rooms.flatMap((room,j)=>room.installed && remove.includes(room.installed) && !PASSIVE.has(room.installed)?[[j,room.label]]:[]);
+        const button=secondaryButton("View removable systems",()=>searchDialog({
+          title:"Removable systems",trigger:button,label:"Search systems",options:removable,handleChoice:index=>{
+            dialogTrigger=undefined;node("editor-dialog").close();
+            selectRoom(index);picker.focus({preventScroll:true});
+          }
+        }));
+        controls.append(button);
+      }
     }
-    choice(controls,"Oxygen",room.oxygen,range(0,100).map(v=>[v,v+"%"]),v=>{room.oxygen=Number(v);renderRooms(m,spec);});
+    numberChoice(controls,"Oxygen",room.oxygen,0,100,v=>room.oxygen=v,"%");
     const [x,y,w]=info.geometry, [dx,dy]=spec?.offset || [0,0];
     const hazards=room.tiles.flatMap((tile,j)=>{
       const breaches=spec?ship.breaches.filter(b=>b.x===x+dx+j%w && b.y===y+dy+Math.floor(j/w)):[];
@@ -2157,23 +2380,22 @@ function render() {
   hint.hidden=idle;
   hint.textContent="Save at a clear beacon to replace or move equipped weapons and drones.";
   for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
-  const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae).map(id=>[id,shipLabel(id)]);
+  const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae)
+    .map(id=>[id,shipLabel(id),FAMILIES[id.split("_")[2]]])
+    .sort((a,b)=>a[2].localeCompare(b[2],"en") || a[1].localeCompare(b[1],"en"));
   if(!SHIPS[s.blueprint]) ships.unshift([s.blueprint,shipLabel(s.blueprint)]);
-  choice(node("ship-fields"),"Ship model",s.blueprint,ships,id=>{
-    const next=structuredClone(m);refit(next,id);
-    runCodec(session.save,next,session.strings);session.model=next;render();
-  },!idle);
+  shipModelField(node("ship-fields"),m,ships,!idle);
   choice(node("ship-fields"),"Ship name",s.name,pairs([...new Set([session.save.name.value,...SHIP_NAMES])]),v=>{
     s.name=v;m.run.shipName=v;node("plan-label").textContent=v;node("filename").textContent=v;
   });
-  choice(node("ship-fields"),"Difficulty",m.run.difficulty,[[0,"Easy"],[1,"Normal"],...(m.format>2?[[2,"Hard"]]:[])],v=>m.run.difficulty=Number(v));
+  difficultyChoices(node("ship-fields"),m);
   node("refit-note").textContent=idle?"Changing ships replaces installed systems and equipment with the new ship’s starting loadout. Your crew, cargo, and supplies carry over.":"You can change ships and equipped items at a clear beacon.";
   const stats=node("stats");
   quantity(stats,"Hull",s,"hull",1,spec?.hull||30);
   const used=Object.entries(s.systems).reduce((n,[k,sys])=>n+(PASSIVE.has(k)?0:sys.power||0),0);
   quantity(stats,"Reactor",s,"reactor",Math.max(1,used),25);
   for(const [key,label] of [["fuel","Fuel"],["missiles","Missiles"],["droneParts","Drone parts"]]) quantity(stats,label,s,key,0,100);
-  scrapField(stats,s);
+  scrapField(stats,s.scrap,value=>s.scrap=value);
   renderRooms(m,spec);
   for(const [kind,container,count,system,label] of [
     ["weapons","mounts",layout.slots,"weapons","Weapon"],["drones","drones",spec?.droneSlots||2,"droneControl","Drone"]]) {
@@ -2184,6 +2406,7 @@ function render() {
       const deployed=kind==="drones" && (m.playerCombat?.drones[i]?.deployed || list[i]?.roomId>=0);
       itemSlot(node(container),label+" "+(i+1),id,itemOptions(type,id),v=>{equip(m,kind,i,v);render();},{
         disabled:!idle || deployed,
+        disabledReason:deployed?"Deactivate this drone first.":null,
         move:id?()=>{moveToCargo(m,kind,i);render();}:null,
         moveDisabled:m.cargo.length>=4
       });
@@ -2216,32 +2439,42 @@ function renderBasic() {
   node("refit-note").textContent="Only recognized fields can be edited for this layout.";
   node("room-workbench").hidden=true;
   node("equipment-hint").hidden=true;
-  choice(node("ship-fields"),"Ship name",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
+  choice(node("ship-fields"),"Ship name",edits.fields.get(save.name) ?? save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>{
+    edits.fields.set(save.name,v);node("filename").textContent=v;
+  });
   const labels=["Hull","Fuel","Drone parts","Missiles","Scrap"];
-  save.resources.forEach((f,i)=>choice(node("stats"),labels[i],f.value,pairs(range(i===0?1:0,[30,100,100,100,999][i])),v=>edits.fields.set(f,Number(v))));
-  choice(node("stats"),"Reactor",save.reactor.value,pairs(range(save.reactor.value,25)),v=>edits.fields.set(save.reactor,Number(v)));
+  save.resources.forEach((f,i)=>{
+    const value=edits.fields.get(f) ?? f.value;
+    if(i===4) scrapField(node("stats"),value,next=>edits.fields.set(f,next),Math.max(999,f.value));
+    else numberChoice(node("stats"),labels[i],value,i===0?1:0,[30,100,100,100][i],next=>edits.fields.set(f,next));
+  });
+  numberChoice(node("stats"),"Reactor",edits.fields.get(save.reactor) ?? save.reactor.value,save.reactor.value,25,v=>edits.fields.set(save.reactor,v));
   for(const c of save.crew.filter(c=>c.player && !c.drone)) {
     const row=make("details"),grid=make("div"),head=make("summary"),identity=make("span");row.className="crew-row";grid.className="grid";
     identity.className="crew-identity";
-    const name=make("span",c.name.value);
+    const name=make("span",edits.fields.get(c.name) ?? c.name.value);
     identity.append(artCanvas("crew",c.race,40,42),name);head.append(identity);
     row.append(head,grid);node("roster").append(row);
-    choice(grid,"Name",c.name.value,pairs([c.name.value,...NAMES]),v=>{edits.fields.set(c.name,v);name.textContent=v;});
-    choice(grid,"Health",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
+    choice(grid,"Name",edits.fields.get(c.name) ?? c.name.value,pairs([c.name.value,...NAMES]),v=>{edits.fields.set(c.name,v);name.textContent=v;});
+    numberChoice(grid,"Health",edits.fields.get(c.hp) ?? c.hp.value,1,HEALTH[c.race]||100,v=>edits.fields.set(c.hp,v));
     Object.entries(SKILL_NAMES).forEach(([k,title],i)=>{
       const f=c.skills[i],step=skillStep(save.version,c.race,k);
-      choice(grid,title,Math.min(2,Math.floor(f.value/step)),skillOptions,v=>edits.fields.set(f,Number(v)*step));
+      choice(grid,title,Math.min(2,Math.floor((edits.fields.get(f) ?? f.value)/step)),skillOptions,v=>edits.fields.set(f,Number(v)*step));
     });
   }
   if(save.weapons) {
     for(let i=0;i<LAYOUTS[save.id].slots;i++) {
-      const id=save.weapons[i]?.id||"";
-      choice(node("mounts"),"Weapon "+(i+1),id,itemOptions("weapon",id),v=>edits.weapons[i]=v,!save.canEquip);
+      const id=edits.weapons[i] || "";
+      itemSlot(node("mounts"),"Weapon "+(i+1),id,itemOptions("weapon",id),v=>{
+        edits.weapons[i]=v;renderBasic();
+      },{disabled:!save.canEquip,disabledReason:save.canEquip?null:"Equipment editing is unavailable for this save."});
     }
   }
   if(save.cargo) for(let i=0;i<Math.max(4,save.cargo.length);i++) {
-    const id=save.cargo[i]||"";
-    choice(node("cargo"),"Cargo "+(i+1),id,itemOptions("weapon",id),v=>edits.cargo[i]=v);
+    const id=edits.cargo[i] || "";
+    itemSlot(node("cargo"),"Cargo "+(i+1),id,itemOptions("weapon",id),v=>{
+      edits.cargo[i]=v;renderBasic();
+    });
   }
   shipArt(save.graphics);node("plan-label").textContent=save.name.value;
 }
@@ -2258,6 +2491,7 @@ function displaySession() {
   node("filehint").textContent=loadedFileName+" · Sector "+session.save.sector;
   node("filename").setAttribute("aria-level","1");node("open-label").textContent="Change file";
   node("editor").hidden=false;node("toolbar").hidden=false;
+  if(!document.body.classList.contains("loaded")) node("artwork-settings").open=false;
   document.body.classList.add("loaded");showEditState();
 }
 node("undo").onclick=()=>{
