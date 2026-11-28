@@ -154,6 +154,50 @@ dialog::backdrop{background:#091012b8}
   #stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:375px){body.loaded .bar{padding-inline:10px}.toolbar .button{padding-inline:7px;font-size:13px}}
+
+:root{--bg:#10171d;--panel:#202e34;--line:#465860;--text:#f5f0dd;--muted:#bcc8c7;--accent:#f2da93;--console:#1a242b;--control:#24333b;--signal:#a3df9a}
+.bar .mark{color:var(--accent)}
+:focus-visible,.hidden-file:focus-visible+.open{outline-color:var(--accent)}
+input:not([type=file]),select,.secondary{background-color:var(--control)}
+.button{color:#292419}
+.button:hover{background:#ffebad}
+.hangar,.room-map,.room-inspector,.crew-row,.slot{border-radius:5px}
+.graph{background-color:#18262d}
+.room-inspector,.crew-row,.slot{background:var(--console)}
+.room{background:#293d40;border-color:#68817c}
+.room.empty{background:#202d34}
+.room[aria-pressed=true]{background:#43402f;color:var(--accent)}
+.room.damaged:not([aria-pressed=true]){border-color:#ed9478}
+.room:not(.damaged):not([aria-pressed=true]) .room-symbol{color:var(--signal)}
+.appearance{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
+.appearance label{margin-right:1px;display:inline-flex;align-items:center;cursor:pointer}
+.appearance .hidden-file:focus-visible+label{outline:2px solid var(--accent);outline-offset:3px}
+.appearance .text-button{font-size:13px}
+.appearance p{flex:1;min-width:min(170px,100%)}
+.game-art{width:100%;height:100%;display:block;image-rendering:pixelated}
+.hangar .ship-art{grid-column:2;grid-row:1/3;width:88px;height:50px}
+body.loaded .filebox:has(.ship-art:not([hidden])){grid-template-columns:minmax(0,1fr) 88px auto}
+body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:3}
+.room .game-art{width:min(100%,25px);height:20px;justify-self:center}
+.room .game-art:not([hidden])+.room-symbol{display:none}
+.room .game-art[hidden]~small{min-height:7px}
+.resource-icon{width:24px;height:20px;display:inline-block;vertical-align:middle;margin-right:3px}
+.slot:has(.item-art:not([hidden])){grid-template-columns:80px minmax(0,1fr);column-gap:12px}
+.item-art{width:80px;height:48px;align-self:center;grid-column:1;grid-row:1/3}
+.item-list .item-art{width:56px;height:32px;flex:0 0 56px}
+.item-list .item-title{flex:1;align-self:center}
+.item-list .item-power{align-self:center;color:var(--muted);white-space:nowrap}
+.crew-identity{display:inline-flex;gap:8px;align-items:center;max-width:calc(100% - 58px);vertical-align:middle}
+.crew-identity .game-art{width:40px;height:42px;flex:0 0 40px}
+.crew-identity span{overflow-wrap:anywhere}
+.crew-skills{margin-top:4px}
+@media(max-width:530px){
+  body.loaded .filebox:has(.ship-art:not([hidden])){grid-template-columns:minmax(0,1fr) auto}
+  body.loaded .filebox:has(.ship-art:not([hidden])) .ship-art{display:none}
+  body.loaded .filebox:has(.ship-art:not([hidden])) .open{grid-column:2}
+  .appearance .secondary{min-height:40px}
+  .room .game-art{width:min(100%,18px);height:16px}
+}
 </style>
 </head>
 <body>
@@ -165,12 +209,19 @@ dialog::backdrop{background:#091012b8}
     <div class="filebox" id="drop">
       <h2 id="filename">Open a saved run</h2>
       <p id="filehint">Drop <code>continue.sav</code> here or choose it from your device.</p>
+      <canvas class="game-art ship-art" id="ship-art" width="88" height="50" aria-hidden="true" hidden></canvas>
       <input type="file" id="file" class="hidden-file">
       <label for="file" class="button open"><b aria-hidden="true">↑</b> <span id="open-label">Choose save file</span></label>
       <span class="mobile-state" id="mobile-state"></span><small>Your save stays on this device.</small>
     </div>
     <figure><div class="graph"><canvas id="plan" width="800" height="350" aria-label="Ship layout"></canvas></div><figcaption><span id="plan-label">Kestrel A</span><span>TOP VIEW</span></figcaption></figure>
   </section>
+  <div class="appearance">
+    <input class="hidden-file" type="file" id="art-packs" accept=".dat" multiple aria-describedby="art-status">
+    <label class="secondary" for="art-packs" id="art-label">Load FTL artwork</label>
+    <button class="text-button" id="art-clear" type="button" hidden>Remove artwork</button>
+    <p id="art-status" role="status">Choose ftl.dat, or data.dat and resource.dat, from your FTL installation.</p>
+  </div>
   <p id="status" role="status" aria-live="polite"></p>
   <p id="feedback" role="status"></p>
   <form id="editor" hidden>
@@ -1304,6 +1355,101 @@ function hireCrew(m,species) {
   m.run.crewHired++;
 }
 
+</script><script id="game-art-format">
+// Archive layouts are documented by ftldat. Read the index and open individual
+// entries as file slices so a full resource.dat stays out of the JS heap.
+async function indexArtPack(file) {
+  async function read(offset,length) {
+    if(offset<0 || length<0 || offset+length>file.size) throw Error("Incomplete FTL archive.");
+    return file.slice(offset,offset+length).arrayBuffer();
+  }
+  const header=await read(0,Math.min(16,file.size));
+  if(header.byteLength<4) throw Error("Incomplete FTL archive.");
+  const view=new DataView(header), entries=new Map(), decoder=new TextDecoder();
+  function add(name,start,size,unpacked=size,compressed=false) {
+    if(!name || start+size>file.size) throw Error("Invalid FTL archive entry.");
+    entries.set(name,{file,start,size,unpacked,compressed});
+  }
+  if(view.getUint32(0)===0x504b470a) {
+    if(header.byteLength<16 || view.getUint16(4)!==16 || view.getUint16(6)!==20) throw Error("Unsupported ftl.dat header.");
+    const count=view.getUint32(8), pathsLength=view.getUint32(12), indexSize=count*20;
+    if(count>40000 || pathsLength>8*1024*1024) throw Error("Invalid ftl.dat index.");
+    const index=await read(16,indexSize+pathsLength);
+    const rows=new DataView(index,0,indexSize), paths=new Uint8Array(index,indexSize);
+    for(let i=0;i<indexSize;i+=20) {
+      const nameOffset=rows.getUint32(i+4)&0xffffff;
+      const end=paths.indexOf(0,nameOffset);
+      const start=rows.getUint32(i+8), flags=rows.getUint8(i+4);
+      if(end<=nameOffset || start<16+index.byteLength) throw Error("Invalid ftl.dat index.");
+      add(decoder.decode(paths.subarray(nameOffset,end)),start,rows.getUint32(i+12),rows.getUint32(i+16),Boolean(flags&1));
+    }
+  } else {
+    const count=view.getUint32(0,true);
+    if(count<1 || count>40000) throw Error("Choose an FTL .dat archive.");
+    const index=new DataView(await read(4,count*4));
+    const indexEnd=4+count*4;
+    // Read several directory entries at a time while limiting parallel reads.
+    for(let base=0;base<count;base+=40) {
+      await Promise.all(Array.from({length:Math.min(40,count-base)},async (_,i)=>{
+        const offset=index.getUint32((base+i)*4,true);
+        if(!offset) return;
+        if(offset<indexEnd) throw Error("Invalid FTL archive index.");
+        const entry=await read(offset,Math.min(520,file.size-offset));
+        const record=new DataView(entry);
+        if(record.byteLength<8) throw Error("Incomplete FTL archive entry.");
+        const size=record.getUint32(0,true), nameLength=record.getUint32(4,true);
+        if(nameLength>512 || 8+nameLength>entry.byteLength) throw Error("Invalid FTL archive path.");
+        add(decoder.decode(new Uint8Array(entry,8,nameLength)),offset+8+nameLength,size);
+      }));
+    }
+  }
+  return entries;
+}
+async function artEntryBlob(entry,type) {
+  if(!entry || Math.max(entry.size,entry.unpacked)>12*1024*1024) return null;
+  const blob=entry.file.slice(entry.start,entry.start+entry.size,type);
+  if(!entry.compressed) return blob;
+  const stream=blob.stream().pipeThrough(new DecompressionStream("deflate"));
+  const inflated=await new Response(stream).blob();
+  if(inflated.size!==entry.unpacked) throw Error("Invalid compressed FTL entry.");
+  return new Blob([inflated],{type});
+}
+async function readEquipmentArt(entries) {
+  const files=["blueprints.xml","dlcBlueprints.xml","dlcBlueprintsOverwrite.xml","animations.xml","dlcAnimations.xml"];
+  const sources=await Promise.all(files.map(async name=>{
+    const blob=await artEntryBlob(entries.get("data/"+name),"text/xml");
+    return blob?(await blob.text()).replace(/<!--[\s\S]*?-->/g,""):"";
+  }));
+  // Game XML can have multiple roots and varies in text encoding. These tags
+  // contain ASCII identifiers and geometry in both the original and AE data.
+  function records(source,tag) {
+    return source.matchAll(new RegExp('<'+tag+'\\b([^>]*)>([\\s\\S]*?)</'+tag+'\\s*>','g'));
+  }
+  const attribute=(attributes,key)=>attributes.match(new RegExp('(?:^|\\s)'+key+'\\s*=\\s*["\\\']([^"\\\']+)["\\\']'))?.[1];
+  const child=(body,key)=>body.match(new RegExp('<'+key+'>\\s*([^<]*?)\\s*</'+key+'>'))?.[1];
+  const animations=sources.slice(3).join("\n"), blueprints=sources.slice(0,3).join("\n");
+  const sheets=new Map(), weapons=new Map(), result=new Map();
+  for(const [,attrs,path] of records(animations,"animSheet")) {
+    const w=Number(attribute(attrs,"fw")), h=Number(attribute(attrs,"fh"));
+    if(w && h) sheets.set(attribute(attrs,"name"),{paths:["img/"+path.trim()],crop:[w,h],rotate:w<h});
+  }
+  for(const [,attrs,body] of records(animations,"weaponAnim")) {
+    weapons.set(attribute(attrs,"name"),sheets.get(child(body,"sheet")));
+  }
+  for(const [,attrs,body] of records(blueprints,"weaponBlueprint")) {
+    const id=attribute(attrs,"name"), art=weapons.get(child(body,"weaponArt"));
+    if(id && art) result.set(id,art);
+  }
+  for(const [,attrs,body] of records(blueprints,"droneBlueprint")) {
+    const id=attribute(attrs,"name"), image=child(body,"droneImage");
+    if(!id) continue;
+    const crewSheet={REPAIR:"repair",BATTLE:"battle",BOARDER:"battle",BOARDER_ION:"boarder_ion"}[id];
+    if(crewSheet) result.set(id,{paths:["img/people/"+crewSheet+"_base.png","img/people/"+crewSheet+"_sheet.png"],crop:[35,35]});
+    else if(image) result.set(id,{paths:["base","off","on"].map(state=>"img/ship/drones/"+image+"_"+state+".png")});
+  }
+  return result;
+}
+
 </script><script>
 const $ = id => document.getElementById(id);
 const make = (tag, text) => {
@@ -1377,11 +1523,134 @@ tabs.forEach((tab,i)=>{
   };
 });
 const node=id=>document.getElementById(id);
+const resourceArt={"Fuel":"fuel","Missiles":"missiles","Drone parts":"drones","Scrap":"scrap"};
+const artSystemIds={piloting:"pilot",droneControl:"drones",mindControl:"mind"};
+const artPacks=new Map();
+let artEntries=new Map(), equipmentArt=new Map(), artLoad=0, bitmapCache=new Map();
+
+function assetFor(kind,key) {
+  if(kind==="item") {
+    if(ITEMS[key]?.kind==="augment") return {paths:["img/upgradeUI/Equipment/box_augment_on.png"]};
+    return equipmentArt.get(key);
+  }
+  if(kind==="crew") {
+    return {paths:["base","player_yellow","sheet"].map(state=>"img/people/"+key+"_"+state+".png"),crop:[35,35]};
+  }
+  if(kind==="system") {
+    const id=artSystemIds[key] || key;
+    return {paths:["img/icons/s_"+id+"_overlay.png","img/icons/s_"+id+".png"]};
+  }
+  if(kind==="resource") return {paths:["img/ui_icons/icon_"+key+".png"]};
+  if(kind==="ship") return {paths:["img/ship/"+key+"_base.png","img/ships_glow/"+key+"_base.png"]};
+}
+
+function updateArt(canvas) {
+  const kind=canvas.dataset.artKind,key=canvas.dataset.artKey;
+  const art=key?assetFor(kind,key):null;
+  const path=art?.paths.find(name=>artEntries.has(name));
+  canvas.hidden=true;
+  if(!path) return;
+  const cache=bitmapCache;
+  if(!cache.has(path)) {
+    cache.set(path,(async ()=>{
+      const blob=await artEntryBlob(artEntries.get(path),"image/png");
+      if(!blob) return null;
+      if(typeof createImageBitmap==="function") return createImageBitmap(blob).catch(()=>null);
+      const url=URL.createObjectURL(blob);
+      try {
+        const image=new Image();
+        image.src=url;await image.decode();
+        return image;
+      } finally {URL.revokeObjectURL(url);}
+    })().catch(()=>null));
+  }
+  cache.get(path).then(image=>{
+    if(!image || cache!==bitmapCache || canvas.dataset.artKey!==key) return;
+    const g=canvas.getContext("2d");
+    const w=Math.min(art.crop?.[0] || image.width,image.width), h=Math.min(art.crop?.[1] || image.height,image.height);
+    const scale=Math.min((canvas.width-4)/(art.rotate?h:w),(canvas.height-4)/(art.rotate?w:h));
+    g.clearRect(0,0,canvas.width,canvas.height);
+    g.imageSmoothingEnabled=false;
+    g.save();
+    g.translate(canvas.width/2,canvas.height/2);
+    if(art.rotate) g.rotate(Math.PI/2);
+    g.drawImage(image,0,0,w,h,-w*scale/2,-h*scale/2,w*scale,h*scale);
+    g.restore();
+    canvas.hidden=false;
+  });
+}
+function artCanvas(kind,key,width,height,className="") {
+  const canvas=make("canvas");
+  canvas.className="game-art"+(className?" "+className:"");
+  canvas.width=width;canvas.height=height;
+  canvas.setAttribute("aria-hidden","true");
+  canvas.dataset.artKind=kind;canvas.dataset.artKey=key;
+  updateArt(canvas);
+  return canvas;
+}
+function shipArt(graphics) {
+  const canvas=node("ship-art");
+  canvas.dataset.artKind="ship";canvas.dataset.artKey=graphics;
+  updateArt(canvas);
+}
+function useArtwork(entries,items) {
+  for(const image of bitmapCache.values()) image.then(bitmap=>bitmap?.close?.());
+  bitmapCache=new Map();
+  artEntries=entries;equipmentArt=items;
+  document.querySelectorAll(".game-art[data-art-kind]").forEach(updateArt);
+}
+
+node("art-packs").onchange=async event=>{
+  const files=[...event.target.files];
+  event.target.value="";
+  if(!files.length) return;
+  const serial=++artLoad,status=node("art-status"),label=node("art-label");
+  status.className="";
+  status.textContent="Reading FTL artwork…";
+  try {
+    const next=new Map(artPacks);
+    const indexes=await Promise.all(files.map(indexArtPack));
+    for(const entries of indexes) {
+      const data=entries.has("data/blueprints.xml"), images=entries.has("img/people/human_base.png") ||
+        entries.has("img/people/human_player_yellow.png") || entries.has("img/icons/s_weapons_overlay.png");
+      if(!data && !images) throw Error("Choose ftl.dat, or data.dat and resource.dat, from FTL.");
+      if(data) next.set("data",entries);
+      if(images) next.set("images",entries);
+    }
+    const merged=new Map();
+    for(const pack of new Set(next.values())) for(const [key,entry] of pack) merged.set(key,entry);
+    const items=await readEquipmentArt(merged);
+    if(serial!==artLoad) return;
+    artPacks.clear();
+    for(const [key,entries] of next) artPacks.set(key,entries);
+    useArtwork(merged,items);
+    const ready=next.has("images") && next.has("data");
+    label.textContent=ready?"Change FTL artwork":"Add FTL archive";
+    node("art-clear").hidden=false;
+    status.textContent=ready?"FTL artwork loaded for this session.":
+      next.has("images")?"Ship and crew artwork loaded. Add data.dat for weapon and drone artwork.":
+      "Blueprints loaded. Add resource.dat for the sprites.";
+  } catch(error) {
+    if(serial!==artLoad) return;
+    status.className="error";
+    status.textContent="Couldn’t load FTL artwork. "+error.message;
+  }
+};
+node("art-clear").onclick=()=>{
+  artLoad++;
+  artPacks.clear();useArtwork(new Map(),new Map());
+  node("art-clear").hidden=true;
+  node("art-label").textContent="Load FTL artwork";node("art-packs").focus();
+  node("art-status").className="";
+  node("art-status").textContent="Choose ftl.dat, or data.dat and resource.dat, from your FTL installation.";
+};
+
 const pairs=values=>values.map(v=>[v,String(v)]);
 const range=(from,to)=>Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i);
 function choice(parent,title,value,options,change,disabled=false) {
   const wrap=make("div"),label=make("label",title),el=make("select");
   wrap.className="field";el.id="choice-"+(++nextId);label.htmlFor=el.id;
+  if(parent.closest("#stats") && resourceArt[title]) label.prepend(artCanvas("resource",resourceArt[title],24,20,"resource-icon"));
   if(!options.some(([key])=>String(key)===String(value))) options=[[value,String(value)],...options];
   let currentGroup;
   for(const [key,text,group] of options) {
@@ -1532,7 +1801,7 @@ function itemSlot(parent,title,current,options,change,{disabled=false,move,moveD
   button.type="button";button.className="slot";button.dataset.focusKey=title;button.disabled=disabled;
   const power=ITEMS[current]?.power, caption=make("span",title+(power!==undefined?" · "+power+" power":""));
   caption.className="slot-meta";
-  button.append(caption,make("strong",itemName(current)));parent.append(button);
+  button.append(artCanvas("item",current,80,48,"item-art"),caption,make("strong",itemName(current)));parent.append(button);
   button.onclick=()=>{
     const body=openDialog(title,button), label=make("label","Search items"), search=make("input");
     const field=make("div"), list=make("ul"), empty=make("p","No matching items.");
@@ -1546,8 +1815,11 @@ function itemSlot(parent,title,current,options,change,{disabled=false,move,moveD
     for(const [id,name] of options) {
       const row=make("li"), option=make("button");
       option.type="button";option.className="secondary";
-      option.append(make("span",name));
-      if(ITEMS[id]?.power!==undefined) option.append(make("span",ITEMS[id].power+" power"));
+      const nameLabel=make("span",name);nameLabel.className="item-title";
+      option.append(artCanvas("item",id,56,32,"item-art"),nameLabel);
+      if(ITEMS[id]?.power!==undefined) {
+        const power=make("span",ITEMS[id].power+" power");power.className="item-power";option.append(power);
+      }
       if(id===current) option.setAttribute("aria-current","true");
       option.onclick=()=>{if(id===current) node("editor-dialog").close();else apply(()=>change(id));};
       row.append(option);list.append(row);
@@ -1558,7 +1830,15 @@ function itemSlot(parent,title,current,options,change,{disabled=false,move,moveD
       empty.hidden=[...list.children].some(row=>!row.hidden);
     }
     search.oninput=filter;
-    search.onkeydown=e=>{if(e.key==="ArrowDown"){e.preventDefault();list.querySelector("li:not([hidden]) button")?.focus();}};
+    search.onkeydown=e=>{
+      if(e.key==="Escape") {
+        e.preventDefault();
+        node("editor-dialog").close();
+      } else if(e.key==="ArrowDown") {
+        e.preventDefault();
+        list.querySelector("li:not([hidden]) button")?.focus();
+      }
+    };
     filter();
     if(move) {
       const action=make("button",moveDisabled?"Cargo is full":"Move to cargo");
@@ -1580,7 +1860,10 @@ function renderRoster(m) {
     const row=make("details"),head=make("summary"),grid=make("div");
     row.className="crew-row";grid.className="grid";row.append(head,grid);root.append(row);
     function brief() {
-      head.textContent=c.name+" · "+(SPECIES[c.species] || "Crew member");
+      const identity=make("span");identity.className="crew-identity";
+      const sprite=c.species==="human" && !c.male?"female":c.species;
+      identity.append(artCanvas("crew",sprite,40,42),make("span",c.name+" · "+(SPECIES[c.species] || "Crew member")));
+      head.replaceChildren(identity);
       const hp=make("span",c.health+" HP");hp.className="crew-health";head.append(hp);
       const skills=Object.entries(SKILL_NAMES).map(([key,label])=>[label,skillLevel(m.format,c.species,key,c.skills[key])]);
       const best=Math.max(...skills.map(([,level])=>level));
@@ -1649,7 +1932,10 @@ function renderRooms(m,spec) {
   }
   const roomLabel=(room,i)=>(room.label || "Room "+(i+1))+(room.label && !room.installed?" (empty)":"");
   rooms.forEach((room,i)=>{
-    const [x,y,w,h]=room.geometry, button=make("button",roomSymbols[room.installed] || String(i+1));
+    const [x,y,w,h]=room.geometry, button=make("button");
+    const symbol=make("span",roomSymbols[room.installed] || String(i+1));symbol.className="room-symbol";
+    if(room.installed) button.append(artCanvas("system",room.installed,25,20));
+    button.append(symbol);
     button.type="button";
     button.className="room"+(room.installed?"":" empty")+(room.candidates.length && idle?" installable":"")+(room.warning?" damaged":"");
     button.style.gridArea=(y-top+1)+" / "+(x-left+1)+" / span "+h+" / span "+w;
@@ -1782,7 +2068,7 @@ function render() {
     if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Current cargo item"]);
     itemSlot(node("cargo"),"Cargo "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
   }
-  renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;node("filename").textContent=s.name;
+  renderRoster(m);shipArt(s.graphics);node("plan-label").textContent=s.name;node("filename").textContent=s.name;
 }
 function renderBasic() {
   const save=session.save, edits=session.edits;
@@ -1796,9 +2082,12 @@ function renderBasic() {
   save.resources.forEach((f,i)=>choice(node("stats"),labels[i],f.value,pairs(range(i===0?1:0,[30,100,100,100,999][i])),v=>edits.fields.set(f,Number(v))));
   choice(node("stats"),"Reactor",save.reactor.value,pairs(range(save.reactor.value,25)),v=>edits.fields.set(save.reactor,Number(v)));
   for(const c of save.crew.filter(c=>c.player && !c.drone)) {
-    const row=make("details"),grid=make("div");row.className="crew-row";grid.className="grid";
-    row.append(make("summary",c.name.value),grid);node("roster").append(row);
-    choice(grid,"Name",c.name.value,pairs([c.name.value,...NAMES]),v=>edits.fields.set(c.name,v));
+    const row=make("details"),grid=make("div"),head=make("summary"),identity=make("span");row.className="crew-row";grid.className="grid";
+    identity.className="crew-identity";
+    const name=make("span",c.name.value);
+    identity.append(artCanvas("crew",c.race,40,42),name);head.append(identity);
+    row.append(head,grid);node("roster").append(row);
+    choice(grid,"Name",c.name.value,pairs([c.name.value,...NAMES]),v=>{edits.fields.set(c.name,v);name.textContent=v;});
     choice(grid,"Health",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
     Object.entries(SKILL_NAMES).forEach(([k,title],i)=>{
       const f=c.skills[i],step=skillStep(save.version,c.race,k);
@@ -1815,7 +2104,7 @@ function renderBasic() {
     const id=save.cargo[i]||"";
     choice(node("cargo"),"Cargo "+(i+1),id,itemOptions("weapon",id),v=>edits.cargo[i]=v);
   }
-  drawPlan(LAYOUTS[save.id]);node("plan-label").textContent=save.name.value;
+  shipArt(save.graphics);node("plan-label").textContent=save.name.value;
 }
 
 function decodeSession(bytes,encoding) {
