@@ -1,0 +1,110 @@
+// Run with node --test. Fixtures are built independently of the save writer.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+const scripts = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g), match => match[1]);
+const context = vm.createContext({TextEncoder, TextDecoder, Uint8Array, DataView});
+for (const script of scripts) {
+  if (script.includes("const $ = id =>")) break;
+  vm.runInContext(script, context);
+}
+const {parseSave,runCodec,layout} = vm.runInContext("({parseSave,runCodec,layout:LAYOUTS.PLAYER_SHIP_HARD})",context);
+
+function fixture(version) {
+  const ae = version > 2, parts = [];
+  function ints(...values) {
+    const data = Buffer.alloc(values.length * 4);
+    values.forEach((v,i) => data.writeInt32LE(v,i*4));
+    parts.push(data);
+  }
+  function str(text) { const b=Buffer.from(text); ints(b.length); parts.push(b); }
+  const zero = count => parts.push(Buffer.alloc(count*4));
+  ints(version);
+  if (version===11) ints(1);
+  if (ae) ints(1);
+  ints(0,7,10,60,4);
+  str("Kestrel"); str("PLAYER_SHIP_HARD"); ints(1,0,1); str("eventFlag"); ints(12);
+  str("PLAYER_SHIP_HARD"); str("Kestrel"); str("kestral"); ints(0);
+  if (ae) zero(4);
+  ints(30,19,2,6,80,0,9); // Resources, empty crew, reactor.
+  zero(ae?16:12); // All systems absent, including weapons.
+  if (ae) zero(12); // The shield animation exists even without a shield system.
+  for (const [, ,w,h] of layout.rooms) {
+    ints(98); zero(3*w*h); if (ae) ints(-1,4);
+  }
+  ints(0); zero(layout.doors*(ae?7:2));
+  if (ae) ints(0); if (version>=8) ints(0);
+  ints(0,0,0,1); str("ION_1"); // Weapons, drones, augments, cargo.
+  ints(11,12,-3,0,1);
+  if (ae) {ints(0,0,33);str("");ints(0,0,0,0,0,0);}
+  else zero(4);
+  ints(2,1,0,0,0); // Route, sector index and hidden sector flag.
+  ints(1,0,1,0,0,0,1); // One unvisited beacon with a store.
+  if (ae) ints(2);
+  for (let shelf=0;shelf<2;shelf++) {
+    ints(0,1);str("ION_1");if(version>=8)ints(-1);ints(-1,-1);
+  }
+  ints(8,3,1,1);str("QUEST");ints(0,0);
+  if (ae) {
+    ints(0,555);for(let i=0;i<6;i++)str("");
+    if(version===11)ints(4);
+    str("Beacon reached.");ints(123,1,0);
+    ints(0); // No nearby ship.
+    ints(0,1,0,2,1,7,8,9,10,11,12,13,14); // Pulsar and asteroid field.
+    ints(1,0,0,0,1); // One invalid projectile, no standalone drones, unknownNu, autofire.
+    ints(1,2,3,4);
+  } else {ints(0,0,2);} // Current beacon, no enemy, flagship stage.
+  ints(2,0,1);
+  parts.push(Buffer.from([0xde,0xad,0x02]));
+  return Buffer.concat(parts);
+}
+
+for (const version of [2,7,8,9,11]) {
+  test("format "+version+" preserves bytes and supports variable-length edits",()=>{
+    const bytes=fixture(version),save=parseSave(bytes);
+    const {model,originalStrings}=runCodec(save);
+    assert.equal(model.beacons[0].shelves[1].offers[0].blueprint,"ION_1");
+    assert.equal(model.flagship.pendingStage,2);
+    assert.equal(model.trailingBytes,"de ad 02");
+    assert.deepEqual(Buffer.from(runCodec(save,model,originalStrings)),bytes);
+    model.stateVariables.push({id:"addedFlag",value:18});
+    model.playerShip.augments.push({blueprint:"ADV_SCANNERS"});
+    model.playerShip.rooms[0].tiles[0].fireHealth=37;
+    model.beacons[0].storeFuel=15;
+    if (version>2) { model.environment.strayRockTicks=900; model.encounter.text=version===11?"Звёзды":"Stars"; }
+    const changed=runCodec(save,model,originalStrings);
+    const next=runCodec(parseSave(changed));
+    assert.deepEqual(structuredClone(next.model),structuredClone(model));
+    model.playerShip.doors.pop();
+    assert.throws(()=>runCodec(save,model,originalStrings),/doors has the wrong number/);
+  });
+}
+
+test("enemy ship, combat data, and active projectiles survive edits",()=>{
+  const save=parseSave(fixture(11)),{model,originalStrings}=runCodec(save);
+  const enemy=structuredClone(model.playerShip);
+  enemy.blueprint="AUTO_BASIC"; enemy.name="Auto-Scout"; enemy.graphics="auto_basic";
+  enemy.rooms=Array.from({length:5},()=>({
+    oxygen:0,tiles:Array.from({length:2},()=>({fireHealth:0,ignitionProgress:0,extinguishmentProgress:0})),
+    stationSquare:-1,stationDirection:4
+  }));
+  enemy.doors=enemy.doors.slice(0,4);
+  model.shipNearby=true; model.flagshipNearby=false; model.nearbyShip=enemy;
+  model.nearbyShipAI={surrendered:false,escaping:true,destroyed:false,surrenderThreshold:1,escapeThreshold:2,
+    escapeTicks:1234,stalemateTriggered:false,stalemateTicks:0,boardingAttempts:0,boardersNeeded:0};
+  model.nearbyCombat={drones:[],standaloneDrones:[]}; model.unknownXi=0;
+  const anim={playing:false,looping:false,frame:0,progressTicks:0,scale:1000,x:0,y:0};
+  model.projectiles.push({projectileType:4,x:1,y:2,previousX:0,previousY:0,speed:7,goalX:4,goalY:5,heading:0,ownerId:0,selfId:1,
+    damage:{hull:1,shieldPiercing:0,fireChance:0,breachChance:3,ion:0,system:2,personnel:0,hullBuster:false,
+      ownerId:0,selfId:1,lockdown:false,crystalShard:false,stunChance:0,stunAmount:0},
+    lifespan:1,destinationSpace:1,currentSpace:1,targetId:3,dead:false,deathAnimationId:"",flightAnimationId:"",
+    deathAnimation:anim,flightAnimation:anim,velocityX:0,velocityY:0,missed:false,hitTarget:false,hitSolidSound:"",
+    hitShieldSound:"",missSound:"",entryAngle:0,startedDying:false,passedTarget:false,type:5,broadcastTarget:false,
+    unknownAlpha:0,fuseTicks:123,unknownGamma:0,unknownDelta:0,arrived:false});
+  const next=parseSave(runCodec(save,model,originalStrings));
+  assert.deepEqual(structuredClone(runCodec(next).model),structuredClone(model));
+  assert.deepEqual(Buffer.from(runCodec(next,runCodec(next).model)),Buffer.from(next.bytes));
+});

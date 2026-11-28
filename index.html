@@ -42,12 +42,23 @@ summary{cursor:pointer}summary::marker{color:var(--accent)}.crew-info{margin-lef
 dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;font-family:var(--mono);font-size:12px}
 .dragging{outline:2px dashed var(--accent);outline-offset:-5px}
 @media(max-width:650px){.bar,main{padding-left:18px;padding-right:18px}.bar{height:58px}.intro{margin:35px 0 20px}.hangar{grid-template-columns:1fr}.filebox{padding:24px}figure{border-left:0;border-top:1px solid var(--line)}canvas{max-height:150px}.graph{min-height:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+fieldset{border:0;padding:0;margin:0;min-inline-size:0}.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.modes,.param-heading,.param-paging,.param-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.modes{margin:8px 0 22px}.modes button,.param-heading button,.param-paging button{background:#273236;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px 13px;font:inherit;font-size:14px;cursor:pointer}
+.modes [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
+.param-heading{justify-content:space-between;margin-bottom:14px}.param-filters label{flex:1 1 220px;font-size:13px;color:var(--muted)}.param-filters select,.param-filters input{display:block;margin-top:4px}
+.param-paging{margin:13px 0}.param-paging span{flex:1;font:12px var(--mono);color:var(--muted)}
+.parameter{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.remove-entry{justify-self:start;background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:12px}.parameter strong{font-size:14px}.parameter small{margin:0 0 2px;overflow-wrap:anywhere}.parameter input:read-only{opacity:.6}
+textarea{width:100%;background:#202c30;border:1px solid #4f5f60;color:var(--text);padding:10px;border-radius:5px;font:14px var(--mono)}
+#param-json{height:50vh;white-space:pre}#param-json-panel p{color:var(--muted);font-size:14px;margin:6px 0 12px}#all-parameters{margin-bottom:24px}
+@media(max-width:550px){.parameter{grid-template-columns:1fr;gap:4px}}
 </style>
 </head>
 <body>
 <header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i>Save Editor</div></header>
 <main>
-  <div class="intro"><h1>Ship hangar</h1><p>Edit your ship, crew, and weapon loadout.</p></div>
+  <div class="intro"><h1>Ship hangar</h1><p>Edit your ship, crew, equipment, and the state of your run.</p></div>
   <section class="hangar" aria-label="Save file">
     <div class="filebox" id="drop">
       <p class="kicker">Save file</p>
@@ -61,10 +72,23 @@ dt{font-size:12px;color:var(--text)}dd{overflow-wrap:anywhere;margin:2px 0 10px;
   </section>
   <p id="status" role="status" aria-live="polite">Open a save to enable editing.</p>
   <form id="editor" hidden>
+    <div class="modes" aria-label="Editor mode"><button type="button" id="quick-mode" aria-pressed="true">Quick edits</button><button type="button" id="all-mode" aria-pressed="false">All parameters</button></div>
+    <fieldset id="quick-panel"><legend class="sr-only">Quick edits</legend>
     <nav aria-label="Editor sections"><a href="#ship">Ship</a><a href="#crew">Crew</a><a href="#weapons">Weapons</a></nav>
     <section class="panel" id="ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div></section>
     <section class="panel" id="crew"><h2>Crew</h2><div id="roster"></div></section>
     <section class="panel" id="weapons"><h2>Weapons</h2><p id="weapon-hint"></p><div id="mounts" class="grid"></div><div id="hold"></div></section>
+    </fieldset>
+    <fieldset id="all-parameters" hidden disabled><legend class="sr-only">All parameters</legend>
+      <div class="param-heading"><h2>All parameters</h2><button type="button" id="json-toggle">Edit as JSON</button></div>
+      <p id="param-notice" hidden></p>
+      <div id="param-field-panel">
+        <div class="param-filters"><label>Section<select id="param-group"></select></label><label>Find a parameter<input type="search" id="param-search" placeholder="Try oxygen, scrap, or a crew name"></label></div>
+        <div class="param-paging"><span id="param-count" role="status"></span><button type="button" id="add-entry" hidden>Add entry</button><button type="button" id="param-prev">Previous</button><button type="button" id="param-next">Next</button></div>
+        <div id="param-list"></div>
+      </div>
+      <div id="param-json-panel" hidden><label for="param-json">Save data (JSON)</label><p>Edit values or add and remove list entries. Keep related records together, such as equipped weapons and their combat modules. The editor calculates list counts on export.</p><textarea id="param-json" spellcheck="false"></textarea></div>
+    </fieldset>
     <div class="actions"><button class="button" type="submit">Download continue.sav <span aria-hidden="true">↓</span></button><span id="result" role="status"></span></div>
   </form>
   <details class="location"><summary>Where is my save file?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep the original as a backup.</p></details>
@@ -510,6 +534,530 @@ function exportSave(save, edits) {
 </script><script>
 "use strict";
 
+</script><script id="save-format">
+const ENEMY_LAYOUTS = {
+  "jelly_button": [[2,2,2,2,2],3],
+  "jelly_truffle": [[2,4,2,2,2,2,2,2],7],
+  "rebel_squat": [[2,2,2,2,4,2,2,2],8],
+  "rebel_long": [[2,2,2,2,4,2,4],8],
+  "boss_1": [[2,4,2,2,2,4,4,2,4,2,2,2,4,2,2,4,2,2,2,2,2],19],
+  "boss_2": [[2,4,2,2,2,4,4,2,4,2,2,2,4,2,2,2,2],17],
+  "boss_3": [[2,4,2,2,2,4,4,2,4,2,2,2,2],15],
+  "auto_basic": [[2,2,2,2,2],4],
+  "jelly_croissant": [[2,4,4,4,2,2,2,2],7],
+  "rock_scout": [[2,4,2,2,4,2,2],6],
+  "rock_fight": [[4,2,2,2,2,4,2,4,4],10],
+  "rock_assault": [[2,2,4,2,4,4,4,4,2,2],9],
+  "mantis_scout": [[2,2,2,4,2,2,2,2],8],
+  "mantis_fighter": [[2,2,2,4,2,2,2,2,2,2],10],
+  "mantis_bomber": [[4,4,2,2,2,2,4,2,4,2,4,2],13],
+  "fed_scout": [[2,4,2,2,2,2],5],
+  "fed_bomber": [[2,4,2,2,2,2,4,2,2,4],9],
+  "circle_scout": [[2,4,2,2,4,2,2,2],9],
+  "circle_bomber": [[2,2,2,2,2,2,2,4,2,4,2,4],13],
+  "energy_fighter": [[2,2,4,2,2,2,2],6],
+  "energy_bomber": [[4,2,2,4,2,2,2,4],9],
+  "crystal_scout": [[2,2,4,2,2,2],5],
+  "crystal_bomber": [[4,2,2,2,4,2,2,4,2],10],
+  "anaerobic_scout": [[2,2,2,2,4,4,2],7],
+  "anaerobic_bomber": [[2,2,2,2,2,4,4,2,2,2,2],10],
+  "rebel_squat_pirate": [[2,2,2,2,2,4,2,2],10],
+  "rebel_long_pirate": [[2,2,2,2,2,2,2,2,2,2],11],
+  "jelly_button_pirate": [[2,2,2,2,2,2],6],
+  "jelly_croissant_pirate": [[2,2,2,2,4,4,2,2,4],10],
+  "jelly_truffle_pirate": [[2,2,2,2,2,2,2,2,2],8],
+  "rock_scout_pirate": [[4,2,2,2,4,2],6],
+  "rock_fight_pirate": [[2,2,2,4,4,2,2,2],8],
+  "mantis_scout_pirate": [[2,2,2,2,2,2,2],6],
+  "mantis_fighter_pirate": [[2,2,2,2,2,4,4,2],8],
+  "mantis_bomber_pirate": [[2,2,2,2,2,2,4,4,2,2,2,2],12],
+  "energy_fighter_pirate": [[2,2,4,2,2,2,2],7],
+  "energy_bomber_pirate": [[2,2,2,4,2,2,2,2],9]
+};
+const ENEMY_SHIPS = {
+  "TUTORIAL_PIRATE": ["jelly_button"],
+  "IMPOSSIBLE_PIRATE": ["jelly_truffle"],
+  "DEFAULT": ["rebel_squat"],
+  "LONG_ELITE_HARD": ["rebel_long"],
+  "BOSS_1": ["boss_1",4],
+  "BOSS_2": ["boss_2",3],
+  "BOSS_3": ["boss_3",2],
+  "BOSS_SPECIAL": ["boss_3",2],
+  "REBEL_FAT": ["rebel_squat"],
+  "REBEL_SKINNY": ["rebel_long"],
+  "REBEL_SKINNY_ELITE": ["rebel_long"],
+  "REBEL_TRANSPORT": ["rebel_squat"],
+  "AUTO_BASIC": ["auto_basic"],
+  "JELLY_CROISSANT": ["jelly_croissant"],
+  "JELLY_TRUFFLE": ["jelly_truffle"],
+  "ROCK_SCOUT": ["rock_scout"],
+  "ROCK_FIGHT": ["rock_fight"],
+  "ROCK_ASSAULT": ["rock_assault"],
+  "ROCK_ASSAULT_ELITE": ["rock_assault"],
+  "MANTIS_SCOUT": ["mantis_scout"],
+  "MANTIS_FIGHTER": ["mantis_fighter"],
+  "MANTIS_BOMBER": ["mantis_bomber"],
+  "FED_SCOUT": ["fed_scout"],
+  "FED_BOMBER": ["fed_bomber"],
+  "CIRCLE_SCOUT": ["circle_scout"],
+  "CIRCLE_BOMBER": ["circle_bomber"],
+  "ZOLTAN_FIGHTER": ["energy_fighter"],
+  "ZOLTAN_BOMBER": ["energy_bomber"],
+  "ZOLTAN_PEACE": ["energy_fighter"],
+  "CRYSTAL_SCOUT": ["crystal_scout"],
+  "CRYSTAL_BOMBER": ["crystal_bomber"],
+  "ANAEROBIC_SCOUT": ["anaerobic_scout"],
+  "ANAEROBIC_BOMBER": ["anaerobic_bomber"],
+  "REBEL_FAT_DLC": ["rebel_squat"],
+  "REBEL_SKINNY_DLC": ["rebel_long"],
+  "REBEL_SKINNY_ELITE_DLC": ["rebel_long"],
+  "AUTO_BASIC_DLC": ["auto_basic"],
+  "JELLY_CROISSANT_DLC": ["jelly_croissant"],
+  "JELLY_TRUFFLE_DLC": ["jelly_truffle"],
+  "ROCK_SCOUT_DLC": ["rock_scout"],
+  "ROCK_FIGHT_DLC": ["rock_fight"],
+  "ROCK_ASSAULT_DLC": ["rock_assault"],
+  "MANTIS_SCOUT_DLC": ["mantis_scout"],
+  "MANTIS_FIGHTER_DLC": ["mantis_fighter"],
+  "MANTIS_BOMBER_DLC": ["mantis_bomber"],
+  "FED_SCOUT_DLC": ["fed_scout"],
+  "FED_BOMBER_DLC": ["fed_bomber"],
+  "CIRCLE_SCOUT_DLC": ["circle_scout"],
+  "CIRCLE_BOMBER_DLC": ["circle_bomber"],
+  "ZOLTAN_FIGHTER_DLC": ["energy_fighter"],
+  "ZOLTAN_BOMBER_DLC": ["energy_bomber"],
+  "CRYSTAL_SCOUT_DLC": ["crystal_scout"],
+  "CRYSTAL_BOMBER_DLC": ["crystal_bomber"],
+  "REBEL_FAT_P": ["rebel_squat_pirate"],
+  "REBEL_FAT_P_DLC": ["rebel_squat_pirate"],
+  "REBEL_SKINNY_P": ["rebel_long_pirate"],
+  "REBEL_SKINNY_P_DLC": ["rebel_long_pirate"],
+  "JELLY_BUTTON_P": ["jelly_button_pirate"],
+  "JELLY_BUTTON_P_DLC": ["jelly_button_pirate"],
+  "JELLY_CROISSANT_P": ["jelly_croissant_pirate"],
+  "JELLY_CROISSANT_P_DLC": ["jelly_croissant_pirate"],
+  "JELLY_TRUFFLE_P": ["jelly_truffle_pirate"],
+  "JELLY_TRUFFLE_P_DLC": ["jelly_truffle_pirate"],
+  "ROCK_SCOUT_P": ["rock_scout_pirate"],
+  "ROCK_SCOUT_P_DLC": ["rock_scout_pirate"],
+  "ROCK_FIGHT_P": ["rock_fight_pirate"],
+  "ROCK_FIGHT_P_DLC": ["rock_fight_pirate"],
+  "MANTIS_SCOUT_P": ["mantis_scout_pirate"],
+  "MANTIS_SCOUT_P_DLC": ["mantis_scout_pirate"],
+  "MANTIS_FIGHTER_P": ["mantis_fighter_pirate"],
+  "MANTIS_FIGHTER_P_DLC": ["mantis_fighter_pirate"],
+  "MANTIS_BOMBER_P": ["mantis_bomber_pirate"],
+  "MANTIS_BOMBER_P_DLC": ["mantis_bomber_pirate"],
+  "ZOLTAN_FIGHTER_P": ["energy_fighter_pirate"],
+  "ZOLTAN_FIGHTER_P_DLC": ["energy_fighter_pirate"],
+  "ZOLTAN_BOMBER_P": ["energy_bomber_pirate"],
+  "ZOLTAN_BOMBER_P_DLC": ["energy_bomber_pirate"],
+  "FED_SCOUT_P": ["fed_scout"],
+  "FED_SCOUT_P_DLC": ["fed_scout"],
+  "FED_BOMBER_P": ["fed_bomber"],
+  "FED_BOMBER_P_DLC": ["fed_bomber"]
+};
+
+const BLUEPRINT_IDS = {
+  "aug": [
+    "ADV_SCANNERS",
+    "AUTO_COOLDOWN",
+    "BACKUP_DNA",
+    "BATTERY_BOOSTER",
+    "CLOAK_FIRE",
+    "CREW_STIMS",
+    "CRYSTAL_SHARDS",
+    "DEFENSE_SCRAMBLER",
+    "DRONE_RECOVERY",
+    "DRONE_SPEED",
+    "ENERGY_SHIELD",
+    "EXPLOSIVE_REPLICATOR",
+    "FIRE_EXTINGUISHERS",
+    "FLEET_DISTRACTION",
+    "FTL_BOOSTER",
+    "FTL_JAMMER",
+    "FTL_JUMPER",
+    "HACKING_STUN",
+    "ION_ARMOR",
+    "LIFE_SCANNER",
+    "NANO_MEDBAY",
+    "O2_MASKS",
+    "REPAIR_ARM",
+    "ROCK_ARMOR",
+    "SCRAP_COLLECTOR",
+    "SHIELD_RECHARGE",
+    "SLUG_GEL",
+    "STASIS_POD",
+    "SYSTEM_CASING",
+    "TELEPORT_HEAL",
+    "WEAPON_PREIGNITE",
+    "ZOLTAN_BYPASS"
+  ],
+  "weapon": [
+    "ANTI_DRONE_ION",
+    "ARTILLERY_BOSS_1",
+    "ARTILLERY_BOSS_2",
+    "ARTILLERY_BOSS_3",
+    "ARTILLERY_BOSS_4",
+    "ARTILLERY_FED",
+    "ARTILLERY_FED_C",
+    "BEAM_1",
+    "BEAM_2",
+    "BEAM_3",
+    "BEAM_BIO",
+    "BEAM_FIRE",
+    "BEAM_HULL",
+    "BEAM_LONG",
+    "BOMB_1",
+    "BOMB_BREACH_1",
+    "BOMB_BREACH_2",
+    "BOMB_FIRE",
+    "BOMB_HEAL",
+    "BOMB_HEAL_SYSTEM",
+    "BOMB_ION",
+    "BOMB_LOCK",
+    "BOMB_STUN",
+    "CRYSTAL_1",
+    "CRYSTAL_BURST_1",
+    "CRYSTAL_BURST_2",
+    "CRYSTAL_HEAVY_1",
+    "CRYSTAL_HEAVY_2",
+    "DRONE_BEAM",
+    "DRONE_BEAM2",
+    "DRONE_FIREBEAM",
+    "DRONE_ION",
+    "DRONE_LASER",
+    "DRONE_LASER_2",
+    "DRONE_MISSILE",
+    "ION_1",
+    "ION_2",
+    "ION_4",
+    "ION_CHAINGUN",
+    "ION_CHARGEGUN",
+    "ION_STUN",
+    "LASER_BURST_1",
+    "LASER_BURST_2",
+    "LASER_BURST_2_A",
+    "LASER_BURST_3",
+    "LASER_BURST_5",
+    "LASER_CHAINGUN",
+    "LASER_CHAINGUN_2",
+    "LASER_CHARGEGUN",
+    "LASER_CHARGEGUN_2",
+    "LASER_CHARGEGUN_PLAYER",
+    "LASER_HEAVY_1",
+    "LASER_HEAVY_1_SP",
+    "LASER_HEAVY_2",
+    "LASER_HULL_1",
+    "LASER_HULL_2",
+    "MISSILES_1",
+    "MISSILES_2",
+    "MISSILES_2_PLAYER",
+    "MISSILES_3",
+    "MISSILES_BREACH",
+    "MISSILES_BURST",
+    "MISSILES_HULL",
+    "MISSILE_CHARGEGUN",
+    "PDS_SHOT",
+    "SHOTGUN",
+    "SHOTGUN_2",
+    "SHOTGUN_PLAYER"
+  ],
+  "drone": [
+    "ANTI_DRONE",
+    "BATTLE",
+    "BOARDER",
+    "BOARDER_BOSS",
+    "BOARDER_ION",
+    "BOSS_DEFENSE_2",
+    "COMBAT_1",
+    "COMBAT_2",
+    "COMBAT_BEAM",
+    "COMBAT_BEAM_2",
+    "COMBAT_FIRE",
+    "COMBAT_ION",
+    "COMBAT_MISSILE",
+    "DEFENSE_1",
+    "DEFENSE_2",
+    "DEFENSE_2_ENEMY",
+    "DRONE_HACKING",
+    "DRONE_SHIELD",
+    "DRONE_SHIELD_PLAYER",
+    "REPAIR",
+    "SHIP_REPAIR"
+  ]
+};
+
+// A shared schema reads and writes each version in wire order. Lists own their
+// counts; fixed-size arrays are checked against the current ship layout.
+const SYSTEM_KEYS = "shields engines oxygen weapons droneControl medbay piloting sensors doors teleporter cloaking artillery battery clonebay mindControl hacking".split(" ");
+const hexBytes = bytes => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join(" ");
+function fromHex(text) {
+  if (typeof text !== "string" || !/^(?:\s*[0-9a-f]{2})*\s*$/i.test(text)) throw Error("Use pairs of hexadecimal digits for bytes.");
+  return Uint8Array.from(text.trim().match(/[0-9a-f]{2}/gi) || [], s => parseInt(s,16));
+}
+
+function runCodec(save, model, originalStrings = new Map()) {
+  const writing = model !== undefined, reader = new Reader(save.bytes), parts = [];
+  reader.decoder = new TextDecoder(save.encoding);
+  const root = writing ? model : {};
+  let node = root, path = "save", keys = new Set();
+  const fail = message => { throw Error(path + " — " + message); };
+  function integer(value, label) {
+    if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) fail(label+" requires a 32-bit integer.");
+    return words(value);
+  }
+  function value(key, kind = "int") {
+    keys.add(key);
+    if (!writing) {
+      if (kind === "text") {
+        const f = reader.string(); node[key] = f.value;
+        originalStrings.set(path+"."+key, f);
+      } else if (kind === "bool") node[key] = Boolean(reader.bool());
+      else node[key] = reader.int();
+    } else {
+      const val = node[key];
+      if (kind === "text") {
+        if (typeof val !== "string") fail(key+" requires text.");
+        const old = originalStrings.get(path+"."+key);
+        parts.push(old && old.value === val ? save.bytes.subarray(old.start,old.end) : encodeString(val,save.encoding));
+      } else if (kind === "bool") {
+        if (typeof val !== "boolean") fail(key+" must be true or false.");
+        parts.push(words(Number(val)));
+      } else parts.push(integer(val,key));
+    }
+    return node[key];
+  }
+  // $ is length-prefixed text, ? is a serialized boolean, and unmarked fields are int32.
+  function fields(spec) {
+    for (const token of spec.split(/\s+/)) {
+      if (token[0] === "$") value(token.slice(1),"text");
+      else if (token[0] === "?") value(token.slice(1),"bool");
+      else value(token);
+    }
+  }
+  function record(key, visit) {
+    keys.add(String(key));
+    const parent = node, previous = path, previousKeys = keys;
+    if (!writing) parent[key] = {};
+    node = parent[key]; path += "."+key; keys = new Set();
+    if (!node || typeof node !== "object" || Array.isArray(node)) fail("Expected a record.");
+    visit();
+    if (writing) for (const k of Object.keys(node)) if (!keys.has(k)) fail("Unexpected field "+k+" for this record.");
+    node = parent; path = previous; keys = previousKeys;
+    return parent[key];
+  }
+  function list(key, visit, fixed, maximum = 65536) {
+    keys.add(key);
+    if (!writing) node[key] = [];
+    const items = node[key], parent = node, previous = path, previousKeys = keys;
+    if (!Array.isArray(items)) fail(key+" requires a list.");
+    const size = writing ? items.length : fixed ?? reader.count(maximum);
+    if (size > maximum || (fixed !== undefined && size !== fixed)) fail(key+" has the wrong number of entries.");
+    if (writing && fixed === undefined) parts.push(words(size));
+    path += "."+key; node = items; keys = new Set();
+    for (let i=0;i<size;i++) record(i, () => visit(i));
+    node = parent; path = previous; keys = previousKeys;
+    return items;
+  }
+  const block = (key, spec) => record(key, () => fields(spec));
+  const entries = (key, spec, fixed, maximum) => list(key, () => fields(spec),fixed,maximum);
+  const version = value("format");
+  if (version !== save.version) fail("The file format must match the loaded save.");
+  const ae = version !== 2;
+  const anim = key => block(key,"?playing ?looping frame progressTicks scale x y");
+
+  function crew() {
+    fields("$name $species ?enemyBoardingDrone health spriteX spriteY roomId roomSquare ?playerControlled");
+    if (ae) {
+      fields("cloneReady deathOrder");
+      entries("spriteTints","index");
+      fields("?mindControlled savedRoomSquare savedRoomId");
+    }
+    block("skills","piloting engines shields weapons repair combat");
+    fields("?male repairs combatKills pilotedEvasions jumpsSurvived skillMasteriesEarned");
+    if (!ae) return;
+    fields("stunTicks healthBoost clonebayPriority damageBoost unknownLambda universalDeathCount");
+    if (version >= 8) block("masteries","?pilotOne ?pilotTwo ?engineOne ?engineTwo ?shieldOne ?shieldTwo ?weaponOne ?weaponTwo ?repairOne ?repairTwo ?combatOne ?combatTwo");
+    fields("?unknownNu"); anim("teleportAnimation"); fields("?unknownPhi");
+    if (node.species === "crystal") fields("lockdownTicks lockdownGoal unknownOmega");
+  }
+  function system() {
+    if (value("capacity") <= 0) return;
+    fields("power damagedBars ionizedBars deionizationTicks repairProgress damageProgress");
+    if (ae) fields("batteryPower hackLevel ?hacked temporaryCap temporaryLoss temporaryDivisor");
+  }
+  function ship() {
+    fields("$blueprint $name $graphics");
+    const layout = LAYOUTS[node.blueprint], enemy = ENEMY_SHIPS[node.blueprint];
+    if (!layout && !enemy) fail("Unknown ship layout "+node.blueprint+".");
+    const [areas,doors] = layout ? [layout.rooms.map(r => r[2]*r[3]),layout.doors] : ENEMY_LAYOUTS[enemy[0]];
+    entries("startingCrew","$species $name");
+    if (ae) fields("?hostile jumpChargeTicks ?jumping jumpAnimationTicks");
+    fields("hull fuel droneParts missiles scrap");
+    list("crew",crew,undefined,256);
+    fields("reactor");
+    const systems = record("systems", () => {
+      for (const key of SYSTEM_KEYS.slice(0,ae ? 16 : 12)) {
+        record(key,system);
+        if (key === "artillery" && enemy?.[1]>1) list("extraArtillery",system,enemy[1]-1);
+      }
+    });
+    if (ae) {
+      if (systems.clonebay.capacity) block("clonebay","buildTicks buildGoal doomTicks");
+      if (systems.battery.capacity) block("backupBattery","?active usedPower dischargeTicks");
+      block("shieldState","layers energyLayers energyMax rechargeTicks ?dropAnimating dropTicks ?raiseAnimating raiseTicks ?energyAnimating energyTicks impactX impactY");
+      if (systems.cloaking.capacity) block("cloak","unknownAlpha unknownBeta ticksGoal ticks");
+    }
+    list("rooms", i => {
+      fields("oxygen");
+      entries("tiles","fireHealth ignitionProgress extinguishmentProgress",areas[i]);
+      if (ae) fields("stationSquare stationDirection");
+    },areas.length);
+    entries("breaches","x y health");
+    list("doors", () => {
+      if (ae) fields("currentMaxHealth health nominalHealth");
+      fields("?open ?walkingThrough");
+      if (ae) fields("unknownDelta unknownEpsilon");
+    },doors);
+    if (ae) fields("cloakAnimationTicks");
+    if (version >= 8) entries("lockdownCrystals","x y speed goalX goalY ?arrived ?done lifetime ?superFreeze lockingRoom animationDirection shardProgress");
+    entries("weapons",ae ? "$blueprint ?armed" : "$blueprint ?armed cooldownTicks",undefined,layout?.slots ?? 32);
+    entries("drones","$blueprint ?armed ?playerControlled bodyX bodyY roomId roomSquare health");
+    entries("augments","$blueprint");
+  }
+
+  function beacon() {
+    if (value("visits")>0) fields("$starscape $background x y rotation");
+    fields("?seen");
+    if (value("enemyPresent","bool")) fields("$enemyEvent $enemyBlueprint enemySeed");
+    fields("fleetPresence ?underAttack");
+    if (!value("storePresent","bool")) return;
+    list("shelves", () => {
+      fields("itemType");
+      list("offers",() => {
+        if (value("available")<0) return;
+        fields("$blueprint");
+        if (version>=8) fields("extraData");
+      },3);
+    },ae ? undefined : 2);
+    fields("storeFuel storeMissiles storeDroneParts");
+  }
+
+  function projectile() {
+    const type = value("projectileType");
+    if (type === 0) return;
+    if (type<1 || type>(version===11 ? 6 : 5)) fail("Unknown projectile type.");
+    fields("x y previousX previousY speed goalX goalY heading ownerId selfId");
+    block("damage","hull shieldPiercing fireChance breachChance ion system personnel ?hullBuster ownerId selfId ?lockdown ?crystalShard stunChance stunAmount");
+    fields("lifespan destinationSpace currentSpace targetId ?dead $deathAnimationId $flightAnimationId");
+    anim("deathAnimation"); anim("flightAnimation");
+    fields("velocityX velocityY ?missed ?hitTarget $hitSolidSound $hitShieldSound $missSound entryAngle ?startedDying ?passedTarget type ?broadcastTarget");
+    if (type===1) fields("unknownAlpha spin");
+    if (type===4) fields("unknownAlpha fuseTicks unknownGamma unknownDelta ?arrived");
+    if (type===5) fields("emissionEndX emissionEndY strafeSourceX strafeSourceY strafeEndX strafeEndY unknownBetaX unknownBetaY swathEndX swathEndY swathStartX swathStartY unknownGamma swathLength unknownDelta unknownEpsilonX unknownEpsilonY unknownZeta unknownEta emissionAngle ?unknownIota ?unknownKappa ?fromDronePod ?unknownMu ?unknownNu");
+    if (type===6) { fields("unknownAlpha unknownBeta unknownGamma unknownDelta unknownEpsilon"); anim("unknownZeta"); }
+  }
+  function weaponModule() {
+    fields("cooldownTicks cooldownGoal subcooldownTicks subcooldownGoal boost charge");
+    entries("targets","x y"); entries("previousTargets","x y");
+    fields("?autofire ?fireWhenReady targetId"); anim("weaponAnimation");
+    fields("protractTicks ?firing ?unknownPhi");
+    if (version>=9) { fields("animationCharge"); anim("chargeAnimation"); }
+    fields("lastProjectileId"); list("pendingProjectiles",projectile);
+  }
+  function pod(type) {
+    if (!type) fail("Unknown drone blueprint.");
+    fields("mourningTicks currentSpace destinationSpace x y previousX previousY goalX goalY unknownEpsilon unknownZeta nextTargetX nextTargetY unknownIota unknownKappa buildupTicks stationaryTicks cooldownTicks orbitAngle turretAngle unknownXi hopsToLive unknownPi unknownRho overloadTicks unknownTau unknownUpsilon deltaX deltaY");
+    anim("deathAnimation");
+    if (type==="BOARDER") fields("unknownAlpha unknownBeta unknownGamma unknownDelta bodyHealth bodyX bodyY bodyRoom bodySquare");
+    else if (type==="HACKING") {
+      fields("attachX attachY unknownGamma unknownDelta"); anim("landingAnimation"); anim("extensionAnimation");
+    } else if (["COMBAT","BEAM","SHIP_REPAIR"].includes(type)) fields("lastWaypointX lastWaypointY transitTicks exhaustAngle zigzagEpsilon");
+    else if (type==="SHIELD") fields("unknownAlpha");
+    else if (type!=="DEFENSE") fail("Unsupported drone pod "+type+".");
+  }
+  function combat(ship) {
+    const sys = ship.systems;
+    list("drones", i => {
+      fields("?deployed ?armed");
+      const type = DRONES[ship.drones[i].blueprint];
+      if (!["REPAIR","BATTLE"].includes(type)) record("pod",() => pod(type));
+    },ship.drones.length);
+    if (sys.hacking.capacity) record("hacking",() => {
+      fields("targetSystem unknownBeta ?droneVisible unknownDelta disruptionTicks disruptionGoal ?disrupting");
+      record("pod",() => pod("HACKING"));
+    });
+    if (sys.mindControl.capacity) fields("mindControlTicks mindControlGoal");
+    if (sys.weapons.capacity) {
+      const modules = list("weaponModules",weaponModule);
+      if (modules.length !== ship.weapons.length) fail("Each equipped weapon needs one weapon module.");
+    }
+    if (sys.artillery.capacity) record("artillery",weaponModule);
+    for (const [i, gun] of (sys.extraArtillery || []).entries()) if (gun.capacity) record("artillery"+(i+2),weaponModule);
+    list("standaloneDrones",() => {
+      const id = value("blueprint","text");
+      record("pod",()=>pod(DRONES[id])); fields("unknownAlpha unknownBeta unknownGamma");
+    });
+  }
+  const run = record("run",() => {
+    if (version===11) fields("?nativeRandom");
+    if (ae) fields("?advancedEdition");
+    fields("difficulty shipsDefeated beaconsExplored scrapCollected crewHired $shipName $shipBlueprint sectorNumber unknownBeta");
+  });
+  entries("stateVariables","$id value");
+  const player = record("playerShip",ship);
+  entries("cargo","$blueprint");
+  record("sector",() => {
+    fields("treeSeed layoutSeed fleetOffset fleetFudge pursuitModifier");
+    if (ae) fields("currentBeacon ?waiting waitEventSeed $unknownEpsilon");
+    fields("?hazardsVisible ?flagshipVisible flagshipHop ?flagshipMoving");
+    if (ae) fields("?flagshipRetreating flagshipBaseTurns");
+    entries("route","?visited"); fields("sectorIndex ?hiddenCrystalWorlds");
+  });
+  list("beacons",beacon);
+  entries("quests","$eventId beaconId"); entries("distantQuests","$eventId");
+  if (!ae) fields("currentBeacon");
+  if (ae) record("encounter",() => {
+    fields("unknownMu seed $surrenderEvent $escapeEvent $destroyedEvent $deadCrewEvent $gotAwayEvent $lastEvent");
+    if (version===11) fields("unknownAlpha");
+    fields("$text affectedCrewSeed"); entries("choices","choice");
+  });
+  let other;
+  if (value("shipNearby","bool")) {
+    if (ae) fields("?flagshipNearby");
+    other = record("nearbyShip",ship);
+    if (ae) block("nearbyShipAI","?surrendered ?escaping ?destroyed surrenderThreshold escapeThreshold escapeTicks ?stalemateTriggered stalemateTicks boardingAttempts boardersNeeded");
+  }
+  if (ae) {
+    record("environment",() => {
+      fields("?redGiant ?pulsar ?planetaryDefense vulnerableShips");
+      if (value("asteroidsPresent","bool")) fields("unknownAlpha strayRockTicks unknownGamma backgroundDriftTicks currentTarget");
+      fields("solarFlareFadeTicks havocTicks planetaryDefenseTicks");
+    });
+    list("projectiles",projectile); record("playerCombat",() => combat(player));
+    if (other) record("nearbyCombat",() => combat(other));
+    fields("unknownNu"); if (other) fields("unknownXi"); fields("?autofire");
+  }
+  record("flagship",() => {
+    if (ae) fields("unknownAlpha");
+    fields("pendingStage"); if (ae) fields("unknownGamma unknownDelta");
+    entries("previousRoomOccupancy","occupants");
+  });
+  keys.add("trailingBytes");
+  if (!writing) {
+    root.trailingBytes = hexBytes(save.bytes.subarray(reader.pos));
+    return { model:root, originalStrings, decoded:reader.pos };
+  }
+  if (run.difficulty<0 || run.difficulty>(ae?2:1)) fail("Difficulty is outside the supported range.");
+  if (run.shipName !== player.name || run.shipBlueprint !== player.blueprint) fail("Run and player ship identity must match.");
+  if (Object.keys(root).some(k=>!keys.has(k))) fail("Unexpected top-level field.");
+  parts.push(fromHex(root.trailingBytes));
+  return join(parts);
+}
+
+</script><script>
+"use strict";
 const $ = id => document.getElementById(id);
 const make = (tag, text) => {
   const element = document.createElement(tag);
@@ -616,6 +1164,9 @@ function render(save) {
 async function openFile(file) {
   if (!file) return;
   const serial = ++loadId;
+  parameterSession = null; $("quick-panel").hidden = false; $("quick-panel").disabled = false;
+  $("all-parameters").hidden = true; $("all-parameters").disabled = true;
+  $("quick-mode").setAttribute("aria-pressed","true"); $("all-mode").setAttribute("aria-pressed","false");
   current = undefined; form.hidden = true; $("result").textContent = "";
   $("status").className = ""; $("status").textContent = "Reading save…";
   $("filename").textContent = file.name;
@@ -646,7 +1197,7 @@ form.addEventListener("submit", e => {
   if (!current) return;
   const result = $("result");
   try {
-    const bytes = exportSave(current, { ...edits, cargo: edits.cargo.filter(Boolean) });
+    const bytes = parameterSession ? advancedBytes() : exportSave(current, { ...edits, cargo: edits.cargo.filter(Boolean) });
     parseSave(bytes,current.encoding);
     const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
     const link = make("a"); link.href = url; link.download = "continue.sav";
@@ -654,6 +1205,261 @@ form.addEventListener("submit", e => {
     result.className = ""; result.textContent = "Exported continue.sav";
   } catch (error) { result.className = "error"; result.textContent = error.message; }
 });
+let parameterSession = null;
+const parameterLabels = {
+  run:"Run statistics", playerShip:"Player ship", playerCombat:"Player combat",
+  nearbyShipAI:"Nearby ship AI", stateVariables:"Event variables", trailingBytes:"Unrecognized trailing bytes"
+};
+const displayKey = key => parameterLabels[key] || (key.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./, c=>c.toUpperCase()));
+const fieldPath = path => path.map(k=>typeof k==="number" ? "["+k+"]" : displayKey(k)).join(" › ");
+const PAGE_SIZE = 40;
+function flattenParameters(value, path = [], out = []) {
+  if (value !== null && typeof value === "object") {
+    for (const [k,v] of Object.entries(value)) flattenParameters(v,[...path,Array.isArray(value)?Number(k):k],out);
+  } else out.push({path,value, label:fieldPath(path)});
+  return out;
+}
+function synchronizeLinkedFields(model,previous) {
+  // FTL stores the active ship identity and sector index twice.
+  function synchronize(a,keyA,b,keyB,oldA,oldB,delta=0) {
+    if (a[keyA]===oldA[keyA] && b[keyB]===oldB[keyB]) return;
+    if (a[keyA]===oldA[keyA]) a[keyA]=typeof b[keyB]==="number" ? b[keyB]+delta : b[keyB];
+    else if (b[keyB]===oldB[keyB]) b[keyB]=typeof a[keyA]==="number" ? a[keyA]-delta : a[keyA];
+    else if (a[keyA] !== (typeof b[keyB]==="number"?b[keyB]+delta:b[keyB])) throw Error("The two copies of "+keyA+" disagree.");
+  }
+  synchronize(model.run,"shipName",model.playerShip,"name",previous.run,previous.playerShip);
+  synchronize(model.run,"shipBlueprint",model.playerShip,"blueprint",previous.run,previous.playerShip);
+  synchronize(model.run,"sectorNumber",model.sector,"sectorIndex",previous.run,previous.sector,1);
+  if (model.format>2) for (const ship of [model.playerShip,model.nearbyShip].filter(Boolean)) {
+    for (const crew of ship.crew) {
+      if (crew.species==="crystal") {
+        crew.lockdownTicks ??= 0; crew.lockdownGoal ??= 50000; crew.unknownOmega ??= 0;
+      } else {
+        delete crew.lockdownTicks; delete crew.lockdownGoal; delete crew.unknownOmega;
+      }
+    }
+  }
+}
+// Changing an existing presence flag in the field view also changes its
+// conditional record. JSON mode exposes that record explicitly.
+function reconcileFieldBranches(model, old) {
+  function conditional(record, before, flag, defaults, active = Boolean) {
+    if (!record || !before || active(record[flag])===active(before[flag])) return;
+    for (const [key,val] of Object.entries(defaults)) {
+      if (active(record[flag])) record[key] ??= structuredClone(val);
+      else delete record[key];
+    }
+  }
+  const emptyShelf=()=>({itemType:0,offers:Array.from({length:3},()=>({available:-1}))});
+  for (const [i,b] of model.beacons.entries()) {
+    const prior=old.beacons[i];
+    conditional(b,prior,"visits",{starscape:"",background:"",x:0,y:0,rotation:0},n=>n>0);
+    conditional(b,prior,"enemyPresent",{enemyEvent:"",enemyBlueprint:"",enemySeed:0});
+    conditional(b,prior,"storePresent",{shelves:[emptyShelf(),emptyShelf()],storeFuel:0,storeMissiles:0,storeDroneParts:0});
+    for (const [j,shelf] of (b.shelves || []).entries()) for(const [k,offer] of shelf.offers.entries()) {
+      const defaults={blueprint:""};
+      if(model.format>=8) defaults.extraData=0;
+      conditional(offer,prior?.shelves?.[j]?.offers?.[k],"available",defaults,n=>n>=0);
+    }
+  }
+  conditional(model.environment,old.environment,"asteroidsPresent",{
+    unknownAlpha:0,strayRockTicks:0,unknownGamma:0,backgroundDriftTicks:0,currentTarget:0
+  });
+  if (old.shipNearby && !model.shipNearby) {
+    for(const key of ["nearbyShip","flagshipNearby","nearbyShipAI","nearbyCombat","unknownXi"]) delete model[key];
+  }
+}
+
+function encodeModel(model) {
+  const session=parameterSession;
+  if (session.raw) {
+    const bytes=fromHex(model.unmappedBytes);
+    parseSave(bytes,current.encoding);
+    return bytes;
+  }
+  if (!session.json) reconcileFieldBranches(model,session.original);
+  synchronizeLinkedFields(model,session.original);
+  const bytes=runCodec(current,model,session.strings);
+  const parsed=parseSave(bytes,current.encoding);
+  runCodec(parsed);
+  return bytes;
+}
+function newParameterSession(save) {
+  let decoded, reason="";
+  try { decoded=runCodec(save); }
+  catch(error) {
+    reason=error.message;
+    decoded={model:{unmappedBytes:hexBytes(save.bytes)},originalStrings:new Map()};
+  }
+  return { model:decoded.model, original:structuredClone(decoded.model), strings:decoded.originalStrings,
+    raw:reason, rows:flattenParameters(decoded.model), page:0, problems:new Map(), json:false };
+}
+function parameterCategories(preserve=false) {
+  const select=$("param-group"), old=select.value;
+  select.replaceChildren(new Option("Every section",""));
+  for (const [key,value] of Object.entries(parameterSession.model)) {
+    select.add(new Option(displayKey(key),key));
+    if (["playerShip","playerCombat","nearbyShip","nearbyCombat"].includes(key)) {
+      for (const child of Object.keys(value)) if (value[child] && typeof value[child]==="object") {
+        select.add(new Option(displayKey(key)+" › "+displayKey(child),key+"."+child));
+      }
+    }
+  }
+  if (preserve && [...select.options].some(o=>o.value===old)) select.value=old;
+  $("param-notice").textContent=parameterSession.raw ? "This layout could not be decoded. The full save is available as hexadecimal bytes. "+parameterSession.raw : "";
+  $("param-notice").hidden=!parameterSession.raw;
+}
+function drawParameters() {
+  const session=parameterSession, group=$("param-group").value;
+  const terms=$("param-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const rows=session.rows.filter(row=>(!group || group.split(".").every((k,i)=>row.path[i]===k)) &&
+    terms.every(term=>(row.label+" "+row.value).toLowerCase().includes(term)));
+  session.page=Math.max(0,Math.min(session.page,Math.ceil(rows.length/PAGE_SIZE)-1));
+  const start=session.page*PAGE_SIZE;
+  $("param-count").textContent=rows.length ? (start+1)+"–"+Math.min(start+PAGE_SIZE,rows.length)+" of "+rows.length+" parameters" : "No matching parameters.";
+  $("param-prev").disabled=!start;
+  $("param-next").disabled=start+PAGE_SIZE>=rows.length;
+  const list=$("param-list"); list.replaceChildren();
+  const collection=group.split(".").reduce((v,k)=>v?.[k],session.model);
+  const listKind=group.split(".").at(-1);
+  const templates={cargo:{blueprint:"LASER_BURST_1"},augments:{blueprint:"ADV_SCANNERS"},
+    stateVariables:{id:"",value:0},quests:{eventId:"",beaconId:0},distantQuests:{eventId:""},
+    breaches:{x:0,y:0,health:100},startingCrew:{species:"human",name:"Crew"}};
+  const editableList=Array.isArray(collection) && Object.hasOwn(templates,listKind);
+  const limit=({cargo:4,augments:3})[listKind] ?? 256;
+  $("add-entry").hidden=!editableList;
+  $("add-entry").disabled=!editableList || collection.length>=limit;
+  function changeList(change) {
+    try {
+      ensureParameterInputs(); change();
+      session.rows=flattenParameters(session.model); drawParameters();
+      $("result").textContent="";
+    } catch(e) { $("result").className="error"; $("result").textContent=e.message; }
+  }
+  $("add-entry").onclick=()=>changeList(()=>{
+    collection.push({...templates[listKind]}); $("param-search").value="";
+    session.page=Math.floor((collection.length*Object.keys(templates[listKind]).length-1)/PAGE_SIZE);
+  });
+  for (const row of rows.slice(start,start+PAGE_SIZE)) {
+    const path=row.path, key=path.at(-1), parent=path.slice(0,-1).reduce((v,k)=>v[k],session.model);
+    const line=make("div"); line.className="parameter";
+    const label=make("label");
+    label.append(make("small",path.length>1?fieldPath(path.slice(0,-1)):"Save file"),make("strong",displayKey(String(key))));
+    let control, parseValue;
+    if (typeof row.value==="boolean") {
+      control=make("select"); control.add(new Option("On","true")); control.add(new Option("Off","false"));
+      parseValue=()=>control.value==="true";
+    } else if (key==="difficulty" && path[0]==="run") {
+      control=make("select");
+      ["Easy","Normal",...(current.version>2?["Hard"]:[])].forEach((v,i)=>control.add(new Option(v,String(i))));
+      parseValue=()=>Number(control.value);
+    } else if (key==="species") {
+      control=make("select");
+      const races=new Set([parent[key],...Object.keys(HEALTH)]);
+      for (const race of races) control.add(new Option(raceNames[race] || displayKey(race),race));
+      parseValue=()=>control.value;
+    } else {
+      control=make(typeof row.value==="string" && (row.value.length>100 || key==="trailingBytes") ? "textarea":"input");
+      if (typeof row.value==="number") {
+        control.type="number"; control.step="1"; control.min="-2147483648"; control.max="2147483647"; control.required=true;
+        parseValue=()=>control.valueAsNumber;
+      } else parseValue=()=>control.value;
+    }
+    const entryId=JSON.stringify(path);
+    control.id="param-"+(++fieldId); label.htmlFor=control.id;
+    control.setAttribute("aria-label",row.label);
+    control.value=session.problems.get(entryId)?.draft ?? parent[key];
+    if (session.problems.has(entryId)) control.setCustomValidity(session.problems.get(entryId).message);
+    if (key==="format") { control.readOnly=true; control.title="Determined by the loaded FTL save."; }
+    control.addEventListener("input",()=>{
+      const val=parseValue();
+      const error=typeof val==="number" && (!Number.isInteger(val)||val < -2147483648||val>2147483647) ? "Enter a signed 32-bit integer." : "";
+      control.setCustomValidity(error);
+      if(error) session.problems.set(entryId,{draft:control.value,message:error,path:row.label});
+      else { session.problems.delete(entryId); parent[key]=val; row.value=val; }
+      $("result").textContent="";
+    });
+    if (key==="blueprint" && control.tagName==="INPUT") {
+      const source=path.includes("augments")?"aug":path.includes("weapons")?"weapon":path.includes("drones")?"drone":path[0]==="cargo"?"cargo":null;
+      if(source) control.setAttribute("list","blueprints-"+source);
+    }
+    line.append(label,control); list.append(line);
+    if (editableList && key===Object.keys(templates[listKind]).at(-1)) {
+      const button=make("button","Remove entry "+(Number(path.at(-2))+1)); button.type="button"; button.className="remove-entry";
+      button.onclick=()=>changeList(()=>collection.splice(path.at(-2),1)); line.append(button);
+    }
+  }
+}
+function ensureParameterInputs() {
+  const error=parameterSession.problems.values().next().value;
+  if(error) throw Error(error.path+" — "+error.message);
+}
+function advancedBytes() {
+  ensureParameterInputs();
+  let model=parameterSession.model;
+  if(parameterSession.json) {
+    try { model=JSON.parse($("param-json").value); }
+    catch(e) { throw Error("Invalid JSON. "+e.message); }
+  }
+  return encodeModel(structuredClone(model));
+}
+function showJson(active) {
+  $("param-json-panel").hidden=!active; $("param-field-panel").hidden=active;
+  $("json-toggle").textContent=active?"Apply JSON and show fields":"Edit as JSON";
+  parameterSession.json=active;
+}
+function switchEditor(advanced) {
+  if(!current || Boolean(parameterSession)===advanced) return;
+  const result=$("result");
+  try {
+    if (!form.reportValidity()) return;
+    const bytes=advanced ? exportSave(current,{...edits,cargo:edits.cargo.filter(Boolean)}) : advancedBytes();
+    const next=parseSave(bytes,current.encoding);
+    const session=advanced ? newParameterSession(next) : null;
+    current=next; parameterSession=session;
+    render(next);
+    $("quick-panel").hidden=advanced; $("all-parameters").hidden=!advanced;
+    $("quick-panel").disabled=advanced; $("all-parameters").disabled=!advanced;
+    $("quick-mode").setAttribute("aria-pressed",String(!advanced));
+    $("all-mode").setAttribute("aria-pressed",String(advanced));
+    if (advanced) {
+      $("param-search").value=""; parameterCategories(); showJson(false); drawParameters();
+    }
+    result.textContent="";
+  } catch(e) { result.className="error"; result.textContent=e.message; }
+}
+$("quick-mode").onclick=()=>switchEditor(false);
+$("all-mode").onclick=()=>switchEditor(true);
+for (const id of ["param-group","param-search"]) $(id).addEventListener("input",()=>{
+  parameterSession.page=0; drawParameters();
+});
+$("param-prev").onclick=()=>{parameterSession.page--; drawParameters();};
+$("param-next").onclick=()=>{parameterSession.page++; drawParameters();};
+$("json-toggle").onclick=()=>{
+  try {
+    if (parameterSession.json) {
+      const next=parseSave(advancedBytes(),current.encoding);
+      const session=newParameterSession(next); current=next; parameterSession=session;
+      parameterCategories(true); showJson(false); drawParameters();
+    } else {
+      ensureParameterInputs();
+      const draft=structuredClone(parameterSession.model);
+      if (!parameterSession.raw) {
+        reconcileFieldBranches(draft,parameterSession.original);
+        synchronizeLinkedFields(draft,parameterSession.original);
+      }
+      $("param-json").value=JSON.stringify(draft,null,2); showJson(true);
+    }
+    $("result").textContent="";
+  } catch(e) { $("result").className="error"; $("result").textContent=e.message; }
+};
+
+for (const [type,ids] of Object.entries({...BLUEPRINT_IDS,cargo:Object.values(BLUEPRINT_IDS).flat()})) {
+  const data=make("datalist"); data.id="blueprints-"+type;
+  for (const id of ids) data.append(new Option(id,id));
+  document.body.append(data);
+}
+
 drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
 </script>
 </body>
