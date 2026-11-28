@@ -168,3 +168,44 @@ test("system installation and removal rebuild the version-specific records",()=>
     }
   }
 });
+
+test("room repairs and equipment transfers survive export without affecting unrelated state",()=>{
+  const {SHIPS,refit,roomBreaches,extinguish,repairSystem,moveToCargo}=
+    vm.runInContext("({SHIPS,refit,roomBreaches,extinguish,repairSystem,moveToCargo})",context);
+  for(const version of [2,11]) {
+    const save=parseSave(fixture(version)),{model,originalStrings}=runCodec(save);
+    if(model.projectiles) model.projectiles=[];
+    refit(model,"PLAYER_SHIP_HARD");
+    const ship=model.playerShip, spec=SHIPS[ship.blueprint], roomId=spec.systems.shields[0];
+    const [x,y]=layout.rooms[roomId], [dx,dy]=spec.offset;
+    const room=ship.rooms[roomId], tile=room.tiles[0];
+    const breach={x:x+dx,y:y+dy,health:50}, otherBreach={x:dx,y:2+dy,health:25};
+    ship.breaches=[breach,otherBreach];
+    assert.deepEqual(Array.from(roomBreaches(ship,roomId,spec)),[breach]);
+    ship.breaches=ship.breaches.filter(b=>b!==breach);
+    Object.assign(tile,{fireHealth:25,ignitionProgress:8,extinguishmentProgress:2});
+    extinguish(tile);
+    room.oxygen=65;
+    const shields=ship.systems.shields;
+    Object.assign(shields,{power:1,damagedBars:1,repairProgress:15,damageProgress:10,ionizedBars:1});
+    repairSystem("shields",shields);
+
+    const full=structuredClone(model);
+    while(full.cargo.length<4) full.cargo.push({blueprint:"ION_1"});
+    const first=ship.weapons[0].blueprint, second=ship.weapons[1].blueprint;
+    assert.throws(()=>moveToCargo(full,"weapons",0),/Make room in cargo/);
+    assert.equal(full.playerShip.weapons[0].blueprint,first);
+    moveToCargo(model,"weapons",0);
+    const reloaded=runCodec(parseSave(runCodec(save,model,originalStrings))).model;
+    const edited=reloaded.playerShip;
+    assert.equal(edited.rooms[roomId].oxygen,65);
+    assert.deepEqual(structuredClone(edited.rooms[roomId].tiles[0]),{fireHealth:0,ignitionProgress:0,extinguishmentProgress:-1});
+    assert.deepEqual(structuredClone(edited.breaches),[otherBreach]);
+    assert.equal(edited.systems.shields.damagedBars,0);
+    assert.equal(edited.systems.shields.ionizedBars,1);
+    assert.equal(edited.systems.shields.power,1);
+    assert.equal(edited.weapons[0].blueprint,second);
+    assert.equal(reloaded.cargo.at(-1).blueprint,first);
+    if(version>2) assert.equal(reloaded.playerCombat.weaponModules.length,edited.weapons.length);
+  }
+});

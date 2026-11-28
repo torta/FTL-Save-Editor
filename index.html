@@ -98,11 +98,67 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
 }
 .mobile-state{display:none}
 @media(max-width:400px){.scrap{width:100%;gap:10px}.field{min-width:0}.tabs{justify-content:space-between;gap:4px}}
+
+body.loaded .hangar{grid-template-columns:minmax(0,1fr)}
+body.loaded .hangar figure{display:none}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.section-head h3{margin:0}
+.system-count,.slot-meta,.room-meta,.crew-skills{color:var(--muted);font-size:13px}
+.ship-console{margin-bottom:24px}
+#stats{grid-template-columns:repeat(7,minmax(0,1fr))}
+#stats .scrap{display:contents}
+.room-workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:12px}
+.room-map{min-width:0;align-content:center;padding:20px 12px;border:1px solid var(--line);border-radius:8px;background-color:#172123}
+.blueprint{display:grid;gap:2px;width:100%;max-width:590px}
+.room{display:grid;place-content:center;gap:1px;min-width:0;min-height:0;padding:0;border:1px solid #506a60;border-radius:3px;color:var(--text);background:#293b36;cursor:pointer;font:600 clamp(9px,1.2vw,12px)/1.05 var(--mono)}
+.room.empty{background:#212d30;color:var(--muted);border-color:#465957}
+.room.installable{border-style:dashed}
+.room.damaged{border-color:#c67f68;color:#ffd3c4}
+.room small{margin:0;color:inherit;font-size:.8em}
+.room:hover{background:#385145}
+.room[aria-pressed=true]{background:#3b5037;box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);color:var(--accent)}
+.room:focus-visible{outline-offset:0;z-index:1}
+.room-inspector{background:#192225;border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;align-self:start}
+.room-controls{display:grid;gap:12px;margin-top:12px}
+.room-meta{margin-top:4px}
+.room-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.secondary{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#202c30;color:var(--text);cursor:pointer}
+.secondary:hover,.slot:hover{border-color:#849e83;background:#263633}
+.secondary:disabled,.slot:disabled{opacity:.64;cursor:default}
+.slot{display:grid;gap:4px;width:100%;padding:12px 36px 12px 14px;text-align:left;background:#192225;border:1px solid var(--line);border-radius:7px;color:var(--text);cursor:pointer;position:relative;font:inherit;min-width:0}
+.slot::after{content:"›";position:absolute;right:13px;top:50%;translate:0 -50%;color:var(--accent)}
+.slot strong{font-size:15px;overflow-wrap:anywhere}
+.crew-row summary{display:list-item}
+.crew-skills{display:block;margin:3px 0 0 17px}
+dialog{width:min(520px,calc(100% - 28px));max-height:min(680px,calc(100% - 28px));overflow:auto;padding:0;background:var(--panel);color:var(--text);border:1px solid #657b74;border-radius:12px}
+dialog::backdrop{background:#091012b8}
+.dialog-head,.dialog-body{padding:16px 20px}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.dialog-head h2{font-size:22px}
+.dialog-body{display:grid;gap:12px}
+.review-list,.item-list{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.item-list{max-height:310px;overflow:auto}
+.item-list button{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left}
+.item-list [aria-current=true]{border-color:var(--accent)}
+.review-list li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.review-list li:first-child{border:0}
+.review-list strong{display:block;font-size:14px}
+.review-list span{color:var(--muted);font-size:13px}
+@media(max-width:680px){
+  .room-workbench{grid-template-columns:1fr}
+  .room-map{padding:12px 7px}
+  .toolbar .text-button{padding:4px;font-size:13px}
+  #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:681px) and (max-width:920px){
+  #stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:375px){body.loaded .bar{padding-inline:10px}.toolbar .button{padding-inline:7px;font-size:13px}}
 </style>
 </head>
 <body>
 <header><div class="bar"><span class="mark" aria-hidden="true">»</span><strong>FTL</strong><i></i><span class="bar-title">Save Editor</span>
-  <div class="toolbar" id="toolbar" hidden><span id="edit-state" role="status"></span><button id="undo" class="text-button" type="button" disabled>Undo</button><button form="editor" type="submit" class="button">Download copy</button></div></div></header>
+  <div class="toolbar" id="toolbar" hidden><span id="edit-state" role="status"></span><button id="undo" class="text-button" type="button" disabled>Undo</button><button id="review" class="text-button" type="button" disabled>Review</button><button form="editor" type="submit" class="button">Download copy</button></div></div></header>
 <main>
   <div class="intro"><h1>Hangar</h1><p>Edit your ship, crew, and loadout.</p></div>
   <section class="hangar" aria-label="Save file">
@@ -123,12 +179,21 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
       <button role="tab" id="tab-crew" type="button" aria-controls="crew" aria-selected="false" tabindex="-1">Crew</button>
       <button role="tab" id="tab-weapons" type="button" aria-controls="weapons" aria-selected="false" tabindex="-1">Equipment</button>
     </div>
-    <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship"><h2>Ship</h2><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
-      <h3>Ship systems</h3><p id="system-hint"></p><div id="system-loadout" class="grid"></div>
-      <h3>Installed system levels</h3><div id="systems" class="grid"></div>
-      <h3>Resources and power</h3><div id="stats" class="grid"></div></section>
+    <section class="panel" id="ship" role="tabpanel" aria-labelledby="tab-ship">
+      <section class="ship-console" aria-labelledby="layout-title">
+        <div class="section-head"><h3 id="layout-title">Ship systems and rooms</h3><p class="system-count" id="system-hint"></p></div>
+        <div class="room-workbench" id="room-workbench">
+          <div class="graph room-map"><div class="blueprint" id="blueprint" role="group" aria-label="Ship rooms"></div></div>
+          <div class="room-inspector" id="room-inspector"></div>
+        </div>
+        <div class="room-tools" id="room-tools" aria-label="Ship maintenance"></div>
+      </section>
+      <h3>Resources and power</h3><div id="stats" class="grid"></div>
+      <h3>Ship setup</h3><div id="ship-fields" class="grid"></div><p id="refit-note"></p>
+    </section>
     <section class="panel" id="crew" role="tabpanel" aria-labelledby="tab-crew" hidden><h2>Crew</h2><div id="roster"></div></section>
     <section class="panel" id="weapons" role="tabpanel" aria-labelledby="tab-weapons" hidden><h2>Equipment</h2>
+      <p id="equipment-hint"></p>
       <h3>Weapons</h3><div id="mounts" class="grid"></div>
       <h3>Drones</h3><div id="drones" class="grid"></div>
       <h3>Augmentations</h3><div id="augments" class="grid"></div>
@@ -136,6 +201,10 @@ select{font-variant-numeric:tabular-nums;text-overflow:ellipsis}
   </form>
   <details class="location"><summary>Where can I find my save?</summary><dl><dt>macOS</dt><dd>~/Library/Application Support/FasterThanLight/continue.sav</dd><dt>Windows</dt><dd>Documents&#92;My Games&#92;FasterThanLight&#92;continue.sav</dd><dt>Linux</dt><dd>~/.local/share/FasterThanLight/continue.sav</dd></dl><p>Quit FTL before replacing your save. Keep a backup of the original file.</p></details>
 </main>
+<dialog id="editor-dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button class="secondary" id="close-dialog" type="button">Close</button></div>
+  <div class="dialog-body" id="dialog-body"></div>
+</dialog>
 <script>
 const LAYOUTS = {
   "PLAYER_SHIP_EASY": {"rooms":[[14,2,1,2],[12,2,2,2],[10,2,2,1],[10,3,2,1],[8,1,2,2],[8,3,2,2],[6,0,2,1],[6,1,2,2],[6,3,2,2],[6,5,2,1],[4,2,2,2],[3,1,2,1],[3,4,2,1],[1,1,2,1],[1,2,2,2],[1,4,2,1],[0,2,1,2]],"doors":26,"slots":4},
@@ -1063,6 +1132,29 @@ function equip(m,kind,index,id) {
     }
   }
 }
+function moveToCargo(m,kind,index) {
+  const ship=m.playerShip,item=ship[kind][index];
+  if(!peaceful(m) || !item) throw Error("Save at a clear beacon to move equipped items.");
+  if(m.cargo.length>=4) throw Error("Make room in cargo first.");
+  if(kind==="drones" && (m.playerCombat?.drones[index]?.deployed || item.roomId>=0))
+    throw Error("Deactivate the deployed drone first.");
+  equip(m,kind,index,"");
+  m.cargo.push({blueprint:item.blueprint});
+}
+
+function roomBreaches(ship,roomId,spec) {
+  if(!spec) return [];
+  const [x,y,width,height]=LAYOUTS[ship.blueprint].rooms[roomId];
+  const [dx,dy]=spec.offset;
+  return ship.breaches.filter(b=>b.x>=x+dx && b.x<x+dx+width && b.y>=y+dy && b.y<y+dy+height);
+}
+function extinguish(tile) {
+  Object.assign(tile,{fireHealth:0,ignitionProgress:0,extinguishmentProgress:-1});
+}
+function repairSystem(key,system) {
+  Object.assign(system,{damagedBars:0,repairProgress:0,damageProgress:0});
+  if(PASSIVE.has(key)) system.power=system.capacity;
+}
 function systemState(capacity,power,ae) {
   if(!capacity) return {capacity:0};
   const state={capacity,power,damagedBars:0,ionizedBars:0,deionizationTicks:0,repairProgress:0,damageProgress:0};
@@ -1250,6 +1342,8 @@ function drawPlan(layout) {
 const NAMES=["Alex","Sam","Charlie","Robin","Max","Ari","Lee","Morgan","Kim","Riley","Kai","Ash","Lynn","Taylor","Jesse","Iris"];
 let session, loadId=0, nextId=0;
 let undoStack=[], currentBytes, downloadedBytes, hasDownloaded=false, loadedFileName="";
+let layoutSelection="", selectedRoom=0, comparison=new Map(), changes=[];
+let dialogTrigger;
 const equalBytes=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i]);
 function saveBytes() {
   return session.model ? runCodec(session.save,session.model,session.strings)
@@ -1262,6 +1356,9 @@ function showEditState() {
   node("mobile-state").textContent=message;
   node("edit-state").classList.toggle("changed",dirty);
   node("undo").disabled=!undoStack.length;
+  changes=dirty?diffSummary(comparison,saveSummary()):[];
+  node("review").disabled=!changes.length;
+  node("review").textContent=changes.length?"Review ("+changes.length+")":"Review";
 }
 function showTab(id,focus=false) {
   for(const tab of document.querySelectorAll('[role="tab"]')) {
@@ -1296,31 +1393,37 @@ function choice(parent,title,value,options,change,disabled=false) {
     currentGroup.append(option);
   }
   el.value=String(value);el.disabled=disabled;
-  el.onchange=()=>{
-    const owner=el.closest(".panel"), row=el.closest(".crew-row");
-    const openRows=[...document.querySelectorAll(".crew-row")].map(r=>r.open);
-    const rowIndex=row?[...document.querySelectorAll(".crew-row")].indexOf(row):-1;
-    const hadFocus=document.activeElement===el;
-    try {
-      change(el.value);
-      const next=saveBytes();
-      if(!equalBytes(currentBytes,next)){
-        undoStack.push(currentBytes);if(undoStack.length>30)undoStack.shift();currentBytes=next;
-      }
-      if(!el.isConnected) {
-        const rows=[...document.querySelectorAll(".crew-row")];
-        rows.forEach((r,i)=>{if(openRows[i])r.open=true;});
-        const scope=rowIndex<0?owner:rows[rowIndex];
-        if(hadFocus && scope) {
-          const target=[...scope.querySelectorAll("label")].find(l=>l.textContent===title);
-          (target?.control || document.querySelector('[role="tab"][aria-selected="true"]')).focus({preventScroll:true});
-        }
-      }
-      showEditState();node("feedback").className="";node("feedback").textContent="";
-    }
-    catch(error){el.value=String(value);node("feedback").className="error";node("feedback").textContent=error.message;}
-  };
+  el.onchange=()=>edit(()=>change(el.value),el);
   wrap.append(label,el);parent.append(wrap);return el;
+}
+function edit(change,control) {
+  const owner=control?.closest(".panel"), row=control?.closest(".crew-row");
+  const rows=[...document.querySelectorAll(".crew-row")], rowIndex=rows.indexOf(row);
+  const expanded=rows.map(r=>r.open), hadFocus=document.activeElement===control;
+  const title=control?.labels?.[0]?.textContent, focusKey=control?.dataset.focusKey;
+  const previous=currentBytes;
+  try {
+    change();
+    const next=saveBytes();
+    if(!equalBytes(previous,next)){
+      currentBytes=next;
+      undoStack.push(previous);
+      if(undoStack.length>30) undoStack.shift();
+    }
+    showEditState();node("feedback").className="";node("feedback").textContent="";
+  } catch(error) {
+    session=decodeSession(previous,session.save.encoding);
+    displaySession();
+    node("feedback").className="error";node("feedback").textContent=error.message;
+  }
+  document.querySelectorAll(".crew-row").forEach((r,i)=>{if(expanded[i]) r.open=true;});
+  if(hadFocus && !control.isConnected) {
+    const scope=rowIndex<0?owner:document.querySelectorAll(".crew-row")[rowIndex];
+    const label=title && [...(scope?.querySelectorAll("label") || [])].find(l=>l.textContent===title);
+    const replacement=focusKey && [...(scope?.querySelectorAll("[data-focus-key]") || [])].find(el=>el.dataset.focusKey===focusKey && !el.disabled);
+    (replacement || label?.control || scope?.querySelector('[aria-pressed="true"]') ||
+      document.querySelector('[role="tab"][aria-selected="true"]')).focus({preventScroll:true});
+  }
 }
 function quantity(parent,title,obj,key,min,max) {
   return choice(parent,title,obj[key],pairs(range(min,max)),v=>obj[key]=Number(v));
@@ -1347,26 +1450,151 @@ function itemOptions(kind,current,list=[]) {
   if(current && !rows.some(([id])=>id===current)) options.push([current,ITEMS[current]?.label || "Current item"]);
   return options;
 }
+const itemName=id=>id?(ITEMS[id]?.label || "Custom item"):"Empty";
+const skillLabel=["Untrained","Trained","Expert"];
+const skillOptions=skillLabel.map((label,i)=>[i,label]);
+const skillLevel=(version,race,key,value)=>Math.max(0,Math.min(2,Math.floor(value/skillStep(version,race,key))));
+const playableCrew=ship=>ship.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
+const resourceKeys=["hull","fuel","droneParts","missiles","scrap","reactor"];
+const resourceLabels=["Hull","Fuel","Drone parts","Missiles","Scrap","Reactor"];
+function saveSummary() {
+  const fields=new Map();
+  const put=(key,label,value,identity=value)=>fields.set(key,{label,value:String(value),identity});
+  function list(label,items) {
+    items.forEach((id,i)=>put(label+i,label+" "+(i+1),itemName(id),id));
+  }
+  function crew(name,race,health,skills,i,version) {
+    const ratings=Object.entries(SKILL_NAMES).map(([key,label],j)=>{
+      const level=skillLevel(version,race,key,skills[j]), step=skillStep(version,race,key);
+      const progress=skills[j]-level*step;
+      return label+" "+skillLabel[level]+(level<2 && progress>0?" ("+progress+"/"+step+" XP)":"");
+    });
+    put("crew"+i,"Crew "+(i+1),[name,SPECIES[race] || "Crew member",health+" HP",...ratings].join(" · "));
+  }
+  if(!session.model) {
+    const save=parseSave(currentBytes,session.save.encoding);
+    put("name","Ship name",save.name.value);
+    save.resources.forEach((f,i)=>put(resourceKeys[i],resourceLabels[i],f.value));
+    put("reactor","Reactor",save.reactor.value);
+    save.crew.filter(c=>c.player && !c.drone).forEach((c,i)=>crew(c.name.value,c.race,c.hp.value,c.skills.map(f=>f.value),i,save.version));
+    list("Weapon",save.weapons?.map(w=>w.id) || []);list("Cargo",save.cargo || []);
+    return fields;
+  }
+  const m=session.model,s=m.playerShip;
+  put("ship","Ship model",shipLabel(s.blueprint));put("name","Ship name",s.name);
+  put("difficulty","Difficulty",["Easy","Normal","Hard"][m.run.difficulty] ?? m.run.difficulty);
+  resourceKeys.forEach((key,i)=>put(key,resourceLabels[i],s[key]));
+  Object.entries(s.systems).forEach(([key,sys])=>{
+    if(sys.capacity) put(key,SYSTEM_NAMES[key],"Level "+sys.capacity+(sys.damagedBars?" · "+sys.damagedBars+" damaged":""));
+  });
+  const spec=shipSpec(s.blueprint);
+  s.rooms.forEach((r,i)=>{
+    if(r.oxygen!==100) put("oxygen"+i,"Room "+(i+1)+" oxygen",r.oxygen+"%");
+    r.tiles.forEach((t,j)=>{if(t.fireHealth>0) put("fire"+i+"-"+j,"Room "+(i+1)+" · tile "+(j+1)+" fire","Burning");});
+    roomBreaches(s,i,spec).forEach(b=>put("breach"+b.x+","+b.y,"Room "+(i+1)+" · hull breach","Open"));
+  });
+  for(const [key,label] of [["weapons","Weapon"],["drones","Drone"],["augments","Augment"]])
+    list(label,s[key].map(item=>item.blueprint));
+  list("Cargo",m.cargo.map(item=>item.blueprint));
+  playableCrew(s).forEach((c,i)=>crew(c.name,c.species,c.health,Object.keys(SKILL_NAMES).map(k=>c.skills[k]),i,m.format));
+  return fields;
+}
+function diffSummary(before,after) {
+  const missing=key=>key.startsWith("oxygen") && key!=="oxygen"?"100%":"—";
+  return [...new Set([...before.keys(),...after.keys()])].flatMap(key=>{
+    const from=before.get(key), to=after.get(key);
+    return from?.identity===to?.identity?[]:[{label:(to || from).label,before:from?.value ?? missing(key),after:to?.value ?? missing(key)}];
+  });
+}
+function openDialog(title,trigger) {
+  dialogTrigger=trigger;
+  node("dialog-title").textContent=title;
+  const body=node("dialog-body");
+  body.replaceChildren();
+  return body;
+}
+node("close-dialog").onclick=()=>node("editor-dialog").close();
+node("editor-dialog").onclose=()=>{
+  if(dialogTrigger?.isConnected) dialogTrigger.focus({preventScroll:true});
+};
+node("review").onclick=()=>{
+  const body=openDialog("Review changes",node("review")), list=make("ul");
+  list.className="review-list";
+  body.append(make("p",hasDownloaded?"Compared with your last downloaded copy.":"Compared with the file you opened."),list);
+  for(const change of changes) {
+    const row=make("li");
+    row.append(make("strong",change.label),make("span",change.before+" → "+change.after));list.append(row);
+  }
+  node("editor-dialog").showModal();
+};
+function itemSlot(parent,title,current,options,change,{disabled=false,move,moveDisabled=false}={}) {
+  const button=make("button");
+  button.type="button";button.className="slot";button.dataset.focusKey=title;button.disabled=disabled;
+  const power=ITEMS[current]?.power, caption=make("span",title+(power!==undefined?" · "+power+" power":""));
+  caption.className="slot-meta";
+  button.append(caption,make("strong",itemName(current)));parent.append(button);
+  button.onclick=()=>{
+    const body=openDialog(title,button), label=make("label","Search items"), search=make("input");
+    const field=make("div"), list=make("ul"), empty=make("p","No matching items.");
+    field.className="field";search.type="search";search.id="item-search";label.htmlFor=search.id;
+    list.className="item-list";field.append(label,search);body.append(field,list,empty);
+    function apply(action) {
+      node("editor-dialog").close();
+      button.focus({preventScroll:true});
+      edit(action,button);
+    }
+    for(const [id,name] of options) {
+      const row=make("li"), option=make("button");
+      option.type="button";option.className="secondary";
+      option.append(make("span",name));
+      if(ITEMS[id]?.power!==undefined) option.append(make("span",ITEMS[id].power+" power"));
+      if(id===current) option.setAttribute("aria-current","true");
+      option.onclick=()=>{if(id===current) node("editor-dialog").close();else apply(()=>change(id));};
+      row.append(option);list.append(row);
+    }
+    function filter() {
+      const query=search.value.trim().toLowerCase();
+      [...list.children].forEach((row,i)=>{row.hidden=!options[i][1].toLowerCase().includes(query);});
+      empty.hidden=[...list.children].some(row=>!row.hidden);
+    }
+    search.oninput=filter;
+    search.onkeydown=e=>{if(e.key==="ArrowDown"){e.preventDefault();list.querySelector("li:not([hidden]) button")?.focus();}};
+    filter();
+    if(move) {
+      const action=make("button",moveDisabled?"Cargo is full":"Move to cargo");
+      action.type="button";action.className="secondary";action.disabled=moveDisabled;
+      action.onclick=()=>apply(move);body.append(action);
+    }
+    node("editor-dialog").showModal();search.focus();
+  };
+}
 function replaceItem(list,index,id) {
   if(id) list[Math.min(index,list.length)]={blueprint:id};
   else list.splice(index,1);
 }
 function renderRoster(m) {
-  const root=node("roster"),ship=m.playerShip,playable=ship.crew.filter(c=>c.playerControlled && !c.enemyBoardingDrone && !["battle","repair"].includes(c.species));
+  const root=node("roster"),ship=m.playerShip,playable=playableCrew(ship);
   const raceOptions=Object.entries(SPECIES).filter(([r])=>r!=="anaerobic" || session.save.dlc);
   const names=[...new Set([...playable.map(c=>c.name),...NAMES])];
   for (const c of playable) {
     const row=make("details"),head=make("summary"),grid=make("div");
     row.className="crew-row";grid.className="grid";row.append(head,grid);root.append(row);
-    function contents() {
-      grid.replaceChildren();head.textContent=c.name+" · "+(SPECIES[c.species] || "Crew member");
+    function brief() {
+      head.textContent=c.name+" · "+(SPECIES[c.species] || "Crew member");
       const hp=make("span",c.health+" HP");hp.className="crew-health";head.append(hp);
+      const skills=Object.entries(SKILL_NAMES).map(([key,label])=>[label,skillLevel(m.format,c.species,key,c.skills[key])]);
+      const best=Math.max(...skills.map(([,level])=>level));
+      const summary=make("span",best?skillLabel[best]+" · "+skills.filter(([,level])=>level===best).map(([label])=>label).join(", "):"No trained skills");
+      summary.className="crew-skills";head.append(summary);
+    }
+    function contents() {
+      grid.replaceChildren();brief();
       choice(grid,"Name",c.name,pairs(names),v=>{c.name=v;contents();});
       choice(grid,"Species",c.species,raceOptions,v=>{setSpecies(c,v,m.format);contents();});
-      choice(grid,"Health",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);hp.textContent=v+" HP";});
+      choice(grid,"Health",c.health,pairs(range(1,HEALTH[c.species]||100)),v=>{c.health=Number(v);brief();});
       for(const [k,label] of Object.entries(SKILL_NAMES)) {
-        const step=skillStep(m.format,c.species,k),level=Math.min(2,Math.floor(c.skills[k]/step));
-        choice(grid,label,level,[[0,"Untrained"],[1,"Trained"],[2,"Expert"]],v=>{c.skills[k]=Number(v)*step;});
+        const step=skillStep(m.format,c.species,k),level=skillLevel(m.format,c.species,k,c.skills[k]);
+        choice(grid,label,level,skillOptions,v=>{c.skills[k]=Number(v)*step;brief();});
       }
     }
     contents();
@@ -1376,11 +1604,134 @@ function renderRoster(m) {
     choice(grid,"Hire crew","",[["","Choose a species"],...raceOptions],id=>{if(id){hireCrew(m,id);render();}});
   }
 }
+const shipSpec=id=>SHIPS[id] || (["PLAYER_SHIP_EASY","PLAYER_SHIP_TUTORIAL"].includes(id)?SHIPS.PLAYER_SHIP_HARD:null);
+const roomSymbols={shields:"SHD",engines:"ENG",oxygen:"O₂",weapons:"WPN",droneControl:"DRN",medbay:"MED",piloting:"PIL",sensors:"SNS",doors:"DRS",teleporter:"TEL",cloaking:"CLK",artillery:"ART",battery:"BAT",clonebay:"CLN",mindControl:"MND",hacking:"HCK"};
+function setSystemLevel(ship,key,level) {
+  const system=ship.systems[key];
+  system.capacity=level;
+  if(PASSIVE.has(key)) system.power=Math.max(0,level-system.damagedBars);
+  if(key==="shields" && ship.shieldState) ship.shieldState.layers=Math.min(ship.shieldState.layers,Math.floor(level/2));
+}
+function renderRooms(m,spec) {
+  const ship=m.playerShip,layout=LAYOUTS[ship.blueprint],idle=peaceful(m);
+  const {used,add,remove}=spec?systemLoadout(m,spec):{used:0,add:[],remove:[]};
+  const installable=add.filter(key=>used<8 || PASSIVE.has(key) ||
+    (MEDICAL_SYSTEMS.has(key) && ship.systems[medicalPartner(key)]?.capacity));
+  const rooms=layout.rooms.map((geometry,i)=>{
+    const keys=Object.keys(spec?.systems || {}).filter(key=>spec.systems[key][0]===i);
+    const installed=keys.find(key=>ship.systems[key]?.capacity>0);
+    const candidates=installable.filter(key=>keys.includes(key));
+    const label=installed?SYSTEM_NAMES[installed]:keys.map(key=>SYSTEM_NAMES[key]).join(" / ");
+    const fires=ship.rooms[i].tiles.filter(t=>t.fireHealth>0).length;
+    const breaches=roomBreaches(ship,i,spec);
+    const damaged=ship.systems[installed]?.damagedBars || 0;
+    const warning=[fires?fires+(fires===1?" fire":" fires"):"",breaches.length?breaches.length+(breaches.length===1?" breach":" breaches"):"",damaged?damaged+" damaged bars":""].filter(Boolean).join(" · ");
+    return {geometry,installed,candidates,label,warning};
+  });
+  if(layoutSelection!==ship.blueprint) {
+    layoutSelection=ship.blueprint;
+    selectedRoom=Math.max(0,rooms.findIndex(r=>r.installed==="shields"));
+  }
+  node("system-hint").textContent=spec?used+"/8 main systems"+(idle?"":" · Refit at a clear beacon"):"System locations are unavailable for this layout.";
+  node("room-workbench").hidden=false;
+  const map=node("blueprint"),tools=node("room-tools"),inspector=node("room-inspector");
+  map.replaceChildren();tools.replaceChildren();
+  const left=Math.min(...layout.rooms.map(r=>r[0])),top=Math.min(...layout.rooms.map(r=>r[1]));
+  const width=Math.max(...layout.rooms.map(([x,,w])=>x+w))-left;
+  const height=Math.max(...layout.rooms.map(([,y,,h])=>y+h))-top;
+  map.style.gridTemplateColumns="repeat("+width+",minmax(0,1fr))";
+  map.style.gridTemplateRows="repeat("+height+",minmax(0,1fr))";
+  map.style.aspectRatio=width+" / "+height;
+  function selectRoom(index) {
+    selectedRoom=index;
+    [...map.children].forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+    inspect();
+  }
+  const roomLabel=(room,i)=>(room.label || "Room "+(i+1))+(room.label && !room.installed?" (empty)":"");
+  rooms.forEach((room,i)=>{
+    const [x,y,w,h]=room.geometry, button=make("button",roomSymbols[room.installed] || String(i+1));
+    button.type="button";
+    button.className="room"+(room.installed?"":" empty")+(room.candidates.length && idle?" installable":"")+(room.warning?" damaged":"");
+    button.style.gridArea=(y-top+1)+" / "+(x-left+1)+" / span "+h+" / span "+w;
+    const label=roomLabel(room,i)+(room.label?" room":"")+(room.warning?" · "+room.warning:"");
+    button.title=label;button.setAttribute("aria-label",label);button.dataset.focusKey="room-"+i;
+    if(room.warning) button.append(make("small","!"));
+    button.onclick=()=>selectRoom(i);
+    map.append(button);
+  });
+  function changeLoadout(key,install) {
+    if(!key) return;
+    changeSystem(m,spec,key,install);
+    render();
+  }
+  function action(parent,title,callback) {
+    const button=make("button",title);
+    button.type="button";button.className="secondary";button.dataset.focusKey=title;
+    button.onclick=()=>edit(()=>{callback();renderRooms(m,spec);},button);
+    parent.append(button);
+  }
+  function inspect() {
+    const i=selectedRoom,info=rooms[i],room=ship.rooms[i],key=info.installed;
+    inspector.replaceChildren();
+    const picker=choice(inspector,"Room or system",i,rooms.map((r,j)=>[j,roomLabel(r,j)]),()=>{});
+    picker.onchange=()=>{
+      selectRoom(Number(picker.value));
+      inspector.querySelector("select").focus({preventScroll:true});
+    };
+    if(info.warning) {
+      const warning=make("p",info.warning);warning.className="room-meta";inspector.append(warning);
+    }
+    const controls=make("div");controls.className="room-controls";inspector.append(controls);
+    if(key) {
+      const system=ship.systems[key], min=Math.max(1,(PASSIVE.has(key)?0:system.power||0)+(system.batteryPower||0)+(system.damagedBars||0));
+      choice(controls,"System level",system.capacity,pairs(range(min,SYSTEM_MAX[key] || system.capacity)),v=>setSystemLevel(ship,key,Number(v)));
+      if(remove.includes(key) && idle)
+        choice(controls,"Installed system",key,[[key,SYSTEM_NAMES[key]],["remove","Remove "+SYSTEM_NAMES[key]]],v=>{if(v==="remove") changeLoadout(key,false);});
+      if(system.damagedBars>0) action(controls,"Repair "+SYSTEM_NAMES[key],()=>repairSystem(key,system));
+    }
+    if(info.candidates.length && idle) {
+      const candidates=info.candidates.map(k=>{
+        const other=medicalPartner(k);
+        return [k,SYSTEM_NAMES[k]+(MEDICAL_SYSTEMS.has(k) && ship.systems[other]?.capacity?" (replaces "+SYSTEM_NAMES[other]+")":"")];
+      });
+      choice(controls,"Install system","",[["","Choose a system"],...candidates],v=>changeLoadout(v,true));
+    }
+    choice(controls,"Oxygen",room.oxygen,range(0,100).map(v=>[v,v+"%"]),v=>{room.oxygen=Number(v);renderRooms(m,spec);});
+    const [x,y,w]=info.geometry, [dx,dy]=spec?.offset || [0,0];
+    const hazards=room.tiles.flatMap((tile,j)=>{
+      const breaches=spec?ship.breaches.filter(b=>b.x===x+dx+j%w && b.y===y+dy+Math.floor(j/w)):[];
+      return tile.fireHealth>0 || breaches.length?[{j,tile,breaches}]:[];
+    });
+    if(hazards.length) {
+      const damage=make("div");damage.className="room-tools";
+      const tileOptions=hazards.map(({j,tile,breaches})=>[j,"Tile "+(j+1)+" · "+[tile.fireHealth>0?"Fire":"",breaches.length?"Breach":""].filter(Boolean).join(", ")]);
+      function showDamage(selected) {
+        const {tile,breaches}=hazards.find(h=>h.j===Number(selected));
+        damage.replaceChildren();
+        if(tile.fireHealth>0) action(damage,"Extinguish fire",()=>extinguish(tile));
+        if(breaches.length) action(damage,"Seal breach",()=>{ship.breaches=ship.breaches.filter(b=>!breaches.includes(b));});
+      }
+      const tiles=choice(controls,"Damaged tile",hazards[0].j,tileOptions,()=>{});
+      tiles.onchange=()=>showDamage(tiles.value);
+      controls.append(damage);showDamage(hazards[0].j);
+    }
+  }
+  selectRoom(selectedRoom);
+  const damagedSystems=Object.entries(ship.systems).filter(([,sys])=>sys.damagedBars>0);
+  if(damagedSystems.length) action(tools,"Repair all systems",()=>damagedSystems.forEach(([key,sys])=>repairSystem(key,sys)));
+  if(ship.rooms.some(r=>r.oxygen!==100)) action(tools,"Restore all oxygen",()=>ship.rooms.forEach(r=>{r.oxygen=100;}));
+  if(ship.rooms.some(r=>r.tiles.some(t=>t.fireHealth>0))) action(tools,"Extinguish all fires",()=>{
+    for(const {tiles} of ship.rooms) for(const tile of tiles) if(tile.fireHealth>0) extinguish(tile);
+  });
+  if(ship.breaches.length && spec) action(tools,"Seal all breaches",()=>{ship.breaches=[];});
+}
 function render() {
-  const m=session.model,s=m.playerShip,layout=LAYOUTS[s.blueprint],spec=SHIPS[s.blueprint] ||
-    (["PLAYER_SHIP_EASY","PLAYER_SHIP_TUTORIAL"].includes(s.blueprint)?SHIPS.PLAYER_SHIP_HARD:null);
+  const m=session.model,s=m.playerShip,layout=LAYOUTS[s.blueprint],spec=shipSpec(s.blueprint);
   const idle=peaceful(m);
-  for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo","systems","system-loadout"]) node(id).replaceChildren();
+  const hint=node("equipment-hint");
+  hint.hidden=idle;
+  hint.textContent="Save at a clear beacon to replace or move equipped weapons and drones.";
+  for(const id of ["ship-fields","stats","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
   const ships=Object.keys(SHIPS).filter(id=>session.save.dlc || !SHIPS[id].ae).map(id=>[id,shipLabel(id)]);
   if(!SHIPS[s.blueprint]) ships.unshift([s.blueprint,shipLabel(s.blueprint)]);
   choice(node("ship-fields"),"Ship model",s.blueprint,ships,id=>{
@@ -1398,45 +1749,24 @@ function render() {
   quantity(stats,"Reactor",s,"reactor",Math.max(1,used),25);
   for(const [key,label] of [["fuel","Fuel"],["missiles","Missiles"],["droneParts","Drone parts"]]) quantity(stats,label,s,key,0,100);
   scrapField(stats,s);
-  if(spec) {
-    const {used,add,remove}=systemLoadout(m,spec);
-    const root=node("system-loadout");
-    node("system-hint").textContent=used+"/8 main systems. "+(idle?"Subsystems use separate slots.":"Save at a clear beacon to change systems.");
-    function apply(key,install) {
-      if(!key)return;
-      const next=structuredClone(m);
-      changeSystem(next,spec,key,install);
-      runCodec(session.save,next,session.strings);session.model=next;render();
-    }
-    const available=add.filter(k=>used<8 || PASSIVE.has(k) || (MEDICAL_SYSTEMS.has(k) && s.systems[medicalPartner(k)]?.capacity));
-    const installs=available.map(k=>{
-      const other=medicalPartner(k);
-      const suffix=MEDICAL_SYSTEMS.has(k) && s.systems[other]?.capacity?" (replaces "+SYSTEM_NAMES[other]+")":"";
-      return [k,SYSTEM_NAMES[k]+suffix];
-    });
-    choice(root,"Install system","",[["",installs.length?"Choose a system":used>=8?"Remove a main system first":"No systems available"],...installs],v=>apply(v,true),!idle||!installs.length);
-    choice(root,"Remove system","",[["","Choose an installed system"],...remove.map(k=>[k,SYSTEM_NAMES[k]])],v=>apply(v,false),!idle||!remove.length);
-  }
-  for(const [k,sys] of Object.entries(s.systems)) if(sys.capacity) {
-    const min=Math.max(1,(PASSIVE.has(k)?0:sys.power||0)+(sys.batteryPower||0)+(sys.damagedBars||0));
-    choice(node("systems"),SYSTEM_NAMES[k],sys.capacity,pairs(range(min,SYSTEM_MAX[k]||sys.capacity)),v=>{
-      sys.capacity=Number(v);
-      if(PASSIVE.has(k)) sys.power=Math.max(0,sys.capacity-sys.damagedBars);
-      if(k==="shields" && s.shieldState) s.shieldState.layers=Math.min(s.shieldState.layers,Math.floor(sys.capacity/2));
-    });
-  }
+  renderRooms(m,spec);
   for(const [kind,container,count,system,label] of [
     ["weapons","mounts",layout.slots,"weapons","Weapon"],["drones","drones",spec?.droneSlots||2,"droneControl","Drone"]]) {
     const list=s[kind],type=kind==="weapons"?"weapon":"drone";
     if(!s.systems[system].capacity) {node(container).append(make("p","System not installed."));continue;}
     for(let i=0;i<Math.max(count,list.length);i++) {
       const id=list[i]?.blueprint || "";
-      choice(node(container),label+" "+(i+1),id,itemOptions(type,id),v=>{equip(m,kind,i,v);render();},!idle);
+      const deployed=kind==="drones" && (m.playerCombat?.drones[i]?.deployed || list[i]?.roomId>=0);
+      itemSlot(node(container),label+" "+(i+1),id,itemOptions(type,id),v=>{equip(m,kind,i,v);render();},{
+        disabled:!idle || deployed,
+        move:id?()=>{moveToCargo(m,kind,i);render();}:null,
+        moveDisabled:m.cargo.length>=4
+      });
     }
   }
   for(let i=0;i<Math.max(3,s.augments.length);i++) {
     const id=s.augments[i]?.blueprint || "";
-    choice(node("augments"),"Augment "+(i+1),id,itemOptions("augment",id,s.augments),v=>{const before=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
+    itemSlot(node("augments"),"Augment "+(i+1),id,itemOptions("augment",id,s.augments),v=>{const before=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
       replaceItem(s.augments,i,v);
       const after=s.augments.some(a=>a.blueprint==="ENERGY_SHIELD");
       if(s.shieldState && before!==after) {
@@ -1450,16 +1780,17 @@ function render() {
       for(const [key,title] of itemOptions(k,"").slice(1)) options.push([key,title,label]);
     }
     if(id && !options.some(([k])=>k===id)) options.push([id,ITEMS[id]?.label || "Current cargo item"]);
-    choice(node("cargo"),"Cargo "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
+    itemSlot(node("cargo"),"Cargo "+(i+1),id,options,v=>{replaceItem(m.cargo,i,v);render();});
   }
   renderRoster(m);drawPlan(layout);node("plan-label").textContent=s.name;node("filename").textContent=s.name;
 }
 function renderBasic() {
   const save=session.save, edits=session.edits;
-  for (const id of ["ship-fields","stats","systems","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
+  for (const id of ["ship-fields","stats","room-tools","roster","mounts","drones","augments","cargo"]) node(id).replaceChildren();
   node("system-hint").textContent="System installation is unavailable for this layout.";
   node("refit-note").textContent="Only recognized fields can be edited for this layout.";
-  node("systems").append(make("p","System levels are unavailable for this layout."));
+  node("room-workbench").hidden=true;
+  node("equipment-hint").hidden=true;
   choice(node("ship-fields"),"Ship name",save.name.value,pairs([...new Set([save.name.value,...SHIP_NAMES])]),v=>edits.fields.set(save.name,v));
   const labels=["Hull","Fuel","Drone parts","Missiles","Scrap"];
   save.resources.forEach((f,i)=>choice(node("stats"),labels[i],f.value,pairs(range(i===0?1:0,[30,100,100,100,999][i])),v=>edits.fields.set(f,Number(v))));
@@ -1471,7 +1802,7 @@ function renderBasic() {
     choice(grid,"Health",c.hp.value,pairs(range(1,HEALTH[c.race]||100)),v=>edits.fields.set(c.hp,Number(v)));
     Object.entries(SKILL_NAMES).forEach(([k,title],i)=>{
       const f=c.skills[i],step=skillStep(save.version,c.race,k);
-      choice(grid,title,Math.min(2,Math.floor(f.value/step)),[[0,"Untrained"],[1,"Trained"],[2,"Expert"]],v=>edits.fields.set(f,Number(v)*step));
+      choice(grid,title,Math.min(2,Math.floor(f.value/step)),skillOptions,v=>edits.fields.set(f,Number(v)*step));
     });
   }
   if(save.weapons) {
@@ -1522,6 +1853,7 @@ async function openFile(file) {
       node("status").textContent="";return;
     }
     session=next;loadedFileName=file.name;hasDownloaded=false;undoStack=[];currentBytes=bytes;downloadedBytes=bytes;
+    layoutSelection="";comparison=saveSummary();
     node("feedback").textContent="";node("status").textContent="";displaySession();showTab("ship");
   } catch {
     if(serial!==loadId)return;
@@ -1541,7 +1873,7 @@ node("editor").onsubmit=e=>{
     if(session.model) runCodec(check);
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"})),a=make("a");
     a.href=url;a.download="continue.sav";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-    downloadedBytes=bytes;hasDownloaded=true;showEditState();node("feedback").className="";node("feedback").textContent="Your copy of continue.sav is ready to download.";
+    downloadedBytes=bytes;hasDownloaded=true;comparison=saveSummary();showEditState();node("feedback").className="";node("feedback").textContent="Your copy of continue.sav is ready to download.";
   }catch(error){node("feedback").className="error";node("feedback").textContent="Couldn’t export the save. "+error.message;}
 };
 drawPlan(LAYOUTS.PLAYER_SHIP_HARD);
